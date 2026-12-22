@@ -9,7 +9,7 @@ import { type MessageKey, useT } from "./i18n";
 import type { ProjectTarget } from "./move-project";
 import { selectPullRequestFields } from "./pull-request-fields";
 import { useMinuteNow } from "./snapshot-fields";
-import { StatusIndicator } from "./status-indicator";
+import { StatusIndicator, statusLabel } from "./status-indicator";
 import { BackButton } from "./workspace-actions";
 import { descriptorKey, useDescriptorLookup } from "./workspace-descriptors";
 
@@ -21,15 +21,17 @@ const IDLE_MS = 7 * 24 * 60 * 60 * 1000;
 const ROW_LINE_HEIGHT = 18;
 /** Height of the list body; the header and footer stay fixed around it. */
 
-/** Sections selected by default, in Paseo's status order. Running and needs input are never selected by default. */
+/** Sections selected by default, in Paseo's status order. Any other status is held out of default selection. */
 const SELECTABLE_SECTIONS: readonly { indicator: WorkspaceIndicator; title: MessageKey }[] = [
   { indicator: "failed", title: "statusSection.failed" },
   { indicator: "attention", title: "statusSection.readyToReview" },
   { indicator: "done", title: "statusSection.done" },
 ];
-const STATUS_ORDER: readonly WorkspaceIndicator[] = ["needs_input", "failed", "attention", "running", "done"];
+const SELECTABLE_INDICATORS = new Set<WorkspaceIndicator>(SELECTABLE_SECTIONS.map((section) => section.indicator));
+const STATUS_ORDER: readonly WorkspaceIndicator[] = ["needs_input", "failed", "attention", "running", "waiting", "done"];
 
 type Reason = "running" | "needsInput" | "pinned" | "open" | "openPr";
+type HeldReason = Reason | { readonly status: WorkspaceIndicator };
 type Chip = "done" | "merged" | "idle" | "all" | "none";
 const CHIPS: readonly Chip[] = ["done", "merged", "idle", "all", "none"];
 
@@ -59,7 +61,7 @@ function errorText(error: unknown): string {
 
 type ListItem =
   | { type: "header"; id: string; title: string; keys: readonly string[] }
-  | { type: "row"; id: string; ref: WorkspaceRef; reasons: readonly Reason[] };
+  | { type: "row"; id: string; ref: WorkspaceRef; reasons: readonly HeldReason[] };
 
 interface RowData {
   title: string;
@@ -100,7 +102,7 @@ const WorkspaceChoice = memo(function WorkspaceChoice({
   theme,
 }: {
   reference: WorkspaceRef;
-  reasons: readonly Reason[];
+  reasons: readonly HeldReason[];
   checked: boolean;
   onToggle(key: string): void;
   theme: PluginTheme;
@@ -108,7 +110,9 @@ const WorkspaceChoice = memo(function WorkspaceChoice({
   const t = useT();
   const row = useWorkspace(reference, selectRow, sameRow);
   if (!row) return null;
-  const note = reasons.map((reason) => t(`bulkArchive.reason.${reason}`)).join(", ");
+  const note = reasons
+    .map((reason) => (typeof reason === "string" ? t(`bulkArchive.reason.${reason}`) : statusLabel(t, reason.status)))
+    .join(", ");
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -275,12 +279,13 @@ function BulkArchiveBody({
       const state = selectPullRequestFields(lookup(descriptorKey(ref.hostId, ref.id)))?.state;
       if (state) prState.set(ref.key, state);
     }
-    const reasons = new Map<string, Reason[]>();
+    const reasons = new Map<string, HeldReason[]>();
     for (const key of refs.keys()) {
-      const list: Reason[] = [];
+      const list: HeldReason[] = [];
       const indicator = indicatorOf.get(key);
       if (indicator === "running") list.push("running");
-      if (indicator === "needs_input") list.push("needsInput");
+      else if (indicator === "needs_input") list.push("needsInput");
+      else if (indicator !== undefined && !SELECTABLE_INDICATORS.has(indicator)) list.push({ status: indicator });
       if (pinnedKeys.has(key) || groupPins.isAnyLocalPinned(key)) list.push("pinned");
       if (key === activeKey) list.push("open");
       const pr = prState.get(key);
@@ -308,9 +313,15 @@ function BulkArchiveBody({
       list.push({ type: "header", id: `h:${section.indicator}`, title: t(section.title), keys });
       for (const key of keys) list.push({ type: "row", id: key, ref: model.refs.get(key)!, reasons: [] });
     }
-    const held = STATUS_ORDER.flatMap((indicator) =>
-      (model.statusKeys.get(indicator) ?? []).filter((key) => visible.has(key) && model.reasons.has(key)),
-    );
+    const knownOrder = new Set<string>(STATUS_ORDER);
+    const held = [
+      ...STATUS_ORDER.flatMap((indicator) =>
+        (model.statusKeys.get(indicator) ?? []).filter((key) => visible.has(key) && model.reasons.has(key)),
+      ),
+      ...[...model.statusKeys.entries()].flatMap(([indicator, keys]) =>
+        knownOrder.has(indicator) ? [] : keys.filter((key) => visible.has(key) && model.reasons.has(key)),
+      ),
+    ];
     if (held.length > 0) {
       list.push({ type: "header", id: "h:held", title: t("bulkArchive.notSelectedByDefault"), keys: held });
       for (const key of held) list.push({ type: "row", id: key, ref: model.refs.get(key)!, reasons: model.reasons.get(key)! });

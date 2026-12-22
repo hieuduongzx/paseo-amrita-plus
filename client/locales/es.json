@@ -48,6 +48,7 @@
     "needs_input": "requiere entrada",
     "failed": "falló",
     "running": "en curso",
+    "waiting": "en espera",
     "attention": "atención",
     "done": "listo"
   },
@@ -56,6 +57,7 @@
     "failed": "Fallidos",
     "readyToReview": "Para revisar",
     "working": "En curso",
+    "waiting": "En espera",
     "done": "Listos"
   },
   "pullRequest": {

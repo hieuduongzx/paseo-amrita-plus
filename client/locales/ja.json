@@ -48,6 +48,7 @@
     "needs_input": "入力待ち",
     "failed": "失敗",
     "running": "実行中",
+    "waiting": "待機中",
     "attention": "要確認",
     "done": "完了"
   },
@@ -56,6 +57,7 @@
     "failed": "失敗",
     "readyToReview": "レビュー待ち",
     "working": "作業中",
+    "waiting": "待機中",
     "done": "完了"
   },
   "pullRequest": {

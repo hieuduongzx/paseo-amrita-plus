@@ -126,6 +126,7 @@ const STATUS_SECTIONS: readonly { readonly indicator: WorkspaceIndicator; readon
   { indicator: "failed", title: "statusSection.failed" },
   { indicator: "attention", title: "statusSection.readyToReview" },
   { indicator: "running", title: "statusSection.working" },
+  { indicator: "waiting", title: "statusSection.waiting" },
   { indicator: "done", title: "statusSection.done" },
 ];
 
@@ -680,7 +681,9 @@ function SectionHeader({
         })}
       >
         <Icon name={collapsed ? "ChevronRight" : "ChevronDown"} color={theme.colors.foregroundMuted} size={fontSize} />
-        {indicator ? (
+        {indicator === "waiting" ? (
+          <Icon name="CircleDashed" color={indicatorColor(theme, indicator)} size={fontSize} />
+        ) : indicator ? (
           <View style={{ width: fontSize, alignItems: "center" }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: indicatorColor(theme, indicator) }} />
           </View>
@@ -1082,10 +1085,22 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
       }))
       .filter((group) => group.items.length > 0);
     if (grouping === "status") {
-      return STATUS_SECTIONS.flatMap(({ indicator, title }) => {
+      const known = new Set<string>(STATUS_SECTIONS.map((entry) => entry.indicator));
+      const sections = STATUS_SECTIONS.flatMap(({ indicator, title }) => {
         const group = withItems.find((entry) => entry.key === indicator);
         return group ? [{ key: `status:${indicator}`, title: t(title), indicator, items: group.items }] : [];
       });
+      for (const group of withItems) {
+        if (!known.has(group.key)) {
+          sections.push({
+            key: `status:${group.key}`,
+            title: group.title ?? group.key.replace(/_/g, " "),
+            indicator: group.key as WorkspaceIndicator,
+            items: group.items,
+          });
+        }
+      }
+      return sections;
     }
     return withItems
       .map((group) => ({

@@ -48,6 +48,7 @@
     "needs_input": "aguarda entrada",
     "failed": "falhou",
     "running": "executando",
+    "waiting": "aguardando",
     "attention": "atenção",
     "done": "concluído"
   },
@@ -56,6 +57,7 @@
     "failed": "Com falha",
     "readyToReview": "Para revisar",
     "working": "Em andamento",
+    "waiting": "Aguardando",
     "done": "Concluídos"
   },
   "pullRequest": {

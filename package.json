@@ -1,6 +1,6 @@
 {
   "name": "paseo-sidebar-plus",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Organize sidebar projects into groups and subgroups, and see status, pull requests, and checks on every workspace.",
   "keywords": [
     "paseo",
@@ -31,7 +31,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@getpaseo/plugin": "0.17.3",
+    "@getpaseo/plugin": "0.21.1",
     "@types/node": "^26.6.11",
     "@types/react": "~19.2.0",
     "react": "19.1.0",

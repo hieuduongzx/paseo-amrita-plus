@@ -4,16 +4,21 @@ import { useWorkspaces } from "@getpaseo/plugin/client";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { useT } from "./i18n";
-import { indicatorColor } from "./status-indicator";
+import { indicatorColor, statusLabel } from "./status-indicator";
 
 /** Paseo's workspace status priority: lower is more urgent. */
 const URGENCY: Record<WorkspaceIndicator, number> = {
   needs_input: 0,
   failed: 1,
   running: 2,
-  attention: 3,
-  done: 4,
+  waiting: 3,
+  attention: 4,
+  done: 5,
 };
+
+function urgencyOf(indicator: WorkspaceIndicator): number {
+  return Object.prototype.hasOwnProperty.call(URGENCY, indicator) ? URGENCY[indicator] : Number.MAX_SAFE_INTEGER;
+}
 
 const byIndicator = (workspace: PluginWorkspaceSnapshot) => workspace.indicator;
 
@@ -37,7 +42,7 @@ export function mostUrgent(
   let best: WorkspaceIndicator | null = null;
   for (const reference of references) {
     const indicator = indicators.get(reference.key);
-    if (indicator && indicator !== "done" && (best === null || URGENCY[indicator] < URGENCY[best])) best = indicator;
+    if (indicator && indicator !== "done" && (best === null || urgencyOf(indicator) < urgencyOf(best))) best = indicator;
   }
   return best;
 }
@@ -48,7 +53,7 @@ export function UrgentDot({ indicator, theme }: { indicator: WorkspaceIndicator 
   if (!indicator) return null;
   return (
     <View
-      accessibilityLabel={t("a11y.status", { status: t(`status.${indicator}`) })}
+      accessibilityLabel={t("a11y.status", { status: statusLabel(t, indicator) })}
       style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: indicatorColor(theme, indicator) }}
     />
   );

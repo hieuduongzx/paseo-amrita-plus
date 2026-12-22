@@ -48,6 +48,7 @@
     "needs_input": "attend une saisie",
     "failed": "échec",
     "running": "en cours",
+    "waiting": "en attente",
     "attention": "attention",
     "done": "terminé"
   },
@@ -56,6 +57,7 @@
     "failed": "Échecs",
     "readyToReview": "À relire",
     "working": "En cours",
+    "waiting": "En attente",
     "done": "Terminés"
   },
   "pullRequest": {

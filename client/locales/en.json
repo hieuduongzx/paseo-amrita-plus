@@ -48,6 +48,7 @@
     "needs_input": "needs input",
     "failed": "failed",
     "running": "running",
+    "waiting": "waiting",
     "attention": "attention",
     "done": "done"
   },
@@ -56,6 +57,7 @@
     "failed": "Failed",
     "readyToReview": "Ready to review",
     "working": "Working",
+    "waiting": "Waiting",
     "done": "Done"
   },
   "pullRequest": {

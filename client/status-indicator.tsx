@@ -2,7 +2,7 @@ import type { PluginTheme, PluginWorkspaceSnapshot, WorkspaceIndicator } from "@
 import { Icon } from "@getpaseo/plugin/client/ui";
 import { memo, useEffect } from "react";
 import { Animated, Easing, Platform, View } from "react-native";
-import { useT } from "./i18n";
+import { type Translate, useT } from "./i18n";
 
 /** Width of the leading status slot on a workspace row; secondary lines indent by it. */
 export const STATUS_SLOT_SIZE = 16;
@@ -30,10 +30,26 @@ export function indicatorColor(theme: PluginTheme, indicator: string): string {
     case "failed":
       return theme.colors.statusDanger;
     case "running":
+    case "waiting":
       return theme.colors.accent;
     default:
       return theme.colors.border;
   }
+}
+
+const STATUS_KEYS: Record<WorkspaceIndicator, `status.${WorkspaceIndicator}`> = {
+  needs_input: "status.needs_input",
+  failed: "status.failed",
+  running: "status.running",
+  waiting: "status.waiting",
+  attention: "status.attention",
+  done: "status.done",
+};
+
+/** Localized status name; falls back cleanly if a newer host sends an indicator this version does not know yet. */
+export function statusLabel(t: Translate, indicator: WorkspaceIndicator): string {
+  const key = Object.prototype.hasOwnProperty.call(STATUS_KEYS, indicator) ? STATUS_KEYS[indicator] : undefined;
+  return key ? t(key) : String(indicator).replace(/_/g, " ");
 }
 
 // One rotation shared by every ring, so rings that mount mid-turn stay in phase.
@@ -135,6 +151,8 @@ export const StatusIndicator = memo(function StatusIndicator({
   let content;
   if (indicator === "running") {
     content = <StatusRing color={indicatorColor(theme, "running")} />;
+  } else if (indicator === "waiting") {
+    content = <Icon name="CircleDashed" size={RING_SIZE} color={indicatorColor(theme, "waiting")} />;
   } else if (indicator === "needs_input") {
     content = <NeedsInputAlert theme={theme} />;
   } else if (indicator === "attention" || indicator === "done") {
@@ -171,7 +189,7 @@ export const StatusIndicator = memo(function StatusIndicator({
   }
   return (
     <View
-      accessibilityLabel={t("a11y.status", { status: t(`status.${indicator}`) })}
+      accessibilityLabel={t("a11y.status", { status: statusLabel(t, indicator) })}
       style={{ width: STATUS_SLOT_SIZE, height, flexShrink: 0, alignItems: "center", justifyContent: "center" }}
     >
       {content}

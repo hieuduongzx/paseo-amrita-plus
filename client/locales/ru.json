@@ -50,6 +50,7 @@
     "needs_input": "ждёт ввода",
     "failed": "ошибка",
     "running": "выполняется",
+    "waiting": "ожидание",
     "attention": "внимание",
     "done": "готово"
   },
@@ -58,6 +59,7 @@
     "failed": "С ошибкой",
     "readyToReview": "К проверке",
     "working": "В работе",
+    "waiting": "Ожидание",
     "done": "Готово"
   },
   "pullRequest": {
