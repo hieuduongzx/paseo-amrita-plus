@@ -4,6 +4,10 @@ import {
   EMPTY_WORKSPACE_GROUPS,
   type WorkspaceGroup,
   type WorkspaceGroupsDocument,
+  withGroupMembers,
+  withWorkspaceGroupAt,
+  withWorkspaceMoved,
+  withoutWorkspaceGroup,
   workspaceGroupsSettings,
 } from "../shared/workspace-groups";
 
@@ -61,38 +65,28 @@ export function useWorkspaceGroups() {
   /** Removes the workspace group; its workspaces become ungrouped inside their project. */
   const deleteWorkspaceGroup = useCallback(
     (id: string): Promise<boolean> =>
-      update((current) => {
-        const membership: Record<string, string> = {};
-        for (const [workspaceKey, groupId] of Object.entries(current.membership)) {
-          if (groupId !== id) membership[workspaceKey] = groupId;
-        }
-        return {
-          groups: current.groups.filter((entry) => entry.id !== id),
-          membership,
-        };
-      }),
+      update((current) => withoutWorkspaceGroup(current, id)),
     [update],
   );
 
   /** Moves a workspace into a workspace group, or ungroups it inside its project when `groupId` is null. */
   const moveWorkspace = useCallback(
     (workspaceKey: string, groupId: string | null): Promise<boolean> =>
-      update((current) => {
-        const { [workspaceKey]: _previous, ...rest } = current.membership;
-        return { ...current, membership: groupId ? { ...rest, [workspaceKey]: groupId } : rest };
-      }),
+      update((current) => withWorkspaceMoved(current, workspaceKey, groupId)),
+    [update],
+  );
+
+  /** Adds and removes many members of one workspace group in a single save. */
+  const setGroupMembers = useCallback(
+    (groupId: string, add: readonly string[], remove: readonly string[]): Promise<boolean> =>
+      update((current) => withGroupMembers(current, groupId, add, remove)),
     [update],
   );
 
   /** Reorders a workspace group to `index` in the full `groups` array (an index among the other groups). */
   const reorderWorkspaceGroup = useCallback(
     (id: string, index: number): Promise<boolean> =>
-      update((current) => {
-        const moved = current.groups.find((entry) => entry.id === id);
-        if (!moved) return current;
-        const others = current.groups.filter((entry) => entry.id !== id);
-        return { ...current, groups: [...others.slice(0, index), moved, ...others.slice(index)] };
-      }),
+      update((current) => withWorkspaceGroupAt(current, id, index)),
     [update],
   );
 
@@ -103,6 +97,7 @@ export function useWorkspaceGroups() {
     updateWorkspaceGroup,
     deleteWorkspaceGroup,
     moveWorkspace,
+    setGroupMembers,
     reorderWorkspaceGroup,
   };
 }

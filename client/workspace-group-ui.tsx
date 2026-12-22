@@ -251,15 +251,23 @@ export function WorkspaceGroupEditorModal({
 
 type MenuPage = "menu" | "delete";
 
-/** A workspace group's ⋯ actions: edit and delete (with confirm). */
+/** A workspace group's ⋯ actions: choose workspaces, edit, archive workspaces (bulk sheet), and delete (with confirm). */
 export function WorkspaceGroupMenuModal({
   group,
+  empty,
+  onChoose,
   onEdit,
+  onArchiveMany,
   onClose,
   theme,
 }: {
   group: WorkspaceGroup | null;
+  /** No workspaces to archive. */
+  empty: boolean;
+  onChoose(group: WorkspaceGroup): void;
   onEdit(group: WorkspaceGroup): void;
+  /** Opens the bulk archive sheet; nothing archives from the menu itself. */
+  onArchiveMany(group: WorkspaceGroup): void;
   onClose(): void;
   theme: PluginTheme;
 }) {
@@ -293,6 +301,13 @@ export function WorkspaceGroupMenuModal({
         {group && page === "menu" ? (
           <>
             <MenuItem
+              label={t("groupMenu.chooseWorkspaces")}
+              icon="ListChecks"
+              disabled={busy || !ready}
+              onPress={() => onChoose(group)}
+              theme={theme}
+            />
+            <MenuItem
               label={t("groupMenu.editGroup")}
               icon="Pencil"
               disabled={busy}
@@ -300,6 +315,14 @@ export function WorkspaceGroupMenuModal({
               theme={theme}
             />
             <View style={{ height: 1, backgroundColor: theme.colors.border, marginVertical: 6 }} />
+            <MenuItem
+              label={t("projectMenu.archiveWorkspaces")}
+              icon="Archive"
+              danger
+              disabled={busy || empty}
+              onPress={() => onArchiveMany(group)}
+              theme={theme}
+            />
             <MenuItem
               label={t("groupMenu.deleteGroup")}
               icon="Trash2"

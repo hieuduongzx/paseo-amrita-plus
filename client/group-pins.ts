@@ -3,9 +3,8 @@ import { useCallback, useMemo } from "react";
 import {
   EMPTY_GROUP_PINS,
   type LocalPinScope,
-  addPinKey,
   groupPinsSettings,
-  removePinKey,
+  withPinScope,
 } from "../shared/group-pins";
 
 /**
@@ -31,11 +30,7 @@ export function useGroupPins() {
   const setLocalPinScope = useCallback(
     (key: string, scope: LocalPinScope): Promise<boolean> => {
       if (state.status !== "ready") return Promise.resolve(false);
-      const nextKeys =
-        scope === "group" ? addPinKey(state.values.keys, key) : removePinKey(state.values.keys, key);
-      const nextProjectKeys =
-        scope === "project" ? addPinKey(state.values.projectKeys, key) : removePinKey(state.values.projectKeys, key);
-      return state.save({ ...state.values, keys: nextKeys, projectKeys: nextProjectKeys }, state.revision);
+      return state.save(withPinScope(state.values, key, scope), state.revision);
     },
     [state],
   );
@@ -58,6 +53,7 @@ export function useGroupPins() {
 
   return {
     ready,
+    saveError: state.saveError,
     keys,
     projectKeys,
     groupPinnedSet,

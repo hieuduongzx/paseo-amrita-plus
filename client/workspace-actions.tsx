@@ -174,6 +174,7 @@ export function WorkspaceActionsModal({
   const { state: workspaceGroupsState, doc: workspaceGroupsDoc, moveWorkspace } = useWorkspaceGroups();
   const {
     ready: localPinsReady,
+    saveError: pinsSaveError,
     isGroupPinned,
     isProjectPinned,
     isAnyLocalPinned,
@@ -191,6 +192,7 @@ export function WorkspaceActionsModal({
   const [page, setPage] = useState<Page>("menu");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
 
@@ -198,6 +200,7 @@ export function WorkspaceActionsModal({
     setPage("menu");
     setBusy(false);
     setError(null);
+    setSaveFailed(false);
     setQuery("");
   }, [reference]);
 
@@ -213,18 +216,22 @@ export function WorkspaceActionsModal({
   }, [labelGroups, target?.labels]);
 
   const open = reference !== null && target !== null;
+  const shownError = error ?? (saveFailed ? (workspaceGroupsState.saveError ?? pinsSaveError ?? t("workspaceMenu.saveFailed")) : null);
   const handle = () => paseo.workspaces.ref(reference!);
   const goTo = (next: Page) => {
     setError(null);
+    setSaveFailed(false);
     setPage(next);
   };
 
+  // Settings saves never throw: they resolve to false and leave the reason in `saveError`.
   const run = async (action: () => Promise<unknown>, closeAfter: boolean) => {
     setBusy(true);
     setError(null);
+    setSaveFailed(false);
     try {
-      await action();
-      if (closeAfter) onClose();
+      if ((await action()) === false) setSaveFailed(true);
+      else if (closeAfter) onClose();
     } catch (failure) {
       setError(errorText(failure));
     } finally {
@@ -328,12 +335,10 @@ export function WorkspaceActionsModal({
               disabled={busy || !localPinsReady}
               onPress={() =>
                 void run(async () => {
-                  if (projectPinned) {
-                    await setLocalPinScope(reference!.key, "none");
-                    return;
-                  }
+                  if (projectPinned) return setLocalPinScope(reference!.key, "none");
                   const ok = await setLocalPinScope(reference!.key, "project");
                   if (ok && target.pinned) await handle().setPinned(false);
+                  return ok;
                 }, true)
               }
               theme={theme}
@@ -359,12 +364,10 @@ export function WorkspaceActionsModal({
                 disabled={busy || !localPinsReady}
                 onPress={() =>
                   void run(async () => {
-                    if (groupPinned) {
-                      await setLocalPinScope(reference!.key, "none");
-                      return;
-                    }
+                    if (groupPinned) return setLocalPinScope(reference!.key, "none");
                     const ok = await setLocalPinScope(reference!.key, "group");
                     if (ok && target.pinned) await handle().setPinned(false);
+                    return ok;
                   }, true)
                 }
                 theme={theme}
@@ -379,10 +382,10 @@ export function WorkspaceActionsModal({
                 void run(async () => {
                   if (target.pinned) {
                     await handle().setPinned(false);
-                    return;
+                    return true;
                   }
                   await handle().setPinned(true);
-                  if (isAnyLocalPinned(reference!.key)) await setLocalPinScope(reference!.key, "none");
+                  return isAnyLocalPinned(reference!.key) ? setLocalPinScope(reference!.key, "none") : true;
                 }, true)
               }
               theme={theme}
@@ -575,15 +578,20 @@ export function WorkspaceActionsModal({
                 label={t("workspaceMenu.archive")}
                 tone="danger"
                 disabled={busy}
-                onPress={() => void run(() => handle().archive(), true)}
+                onPress={() =>
+                  void run(async () => {
+                    const result = await handle().archive();
+                    if (result.error) throw new Error(result.error);
+                  }, true)
+                }
                 theme={theme}
               />
             </View>
           </View>
         ) : null}
 
-        {error ? (
-          <Text style={{ color: theme.colors.statusDanger, fontSize: 12, marginTop: 6, paddingHorizontal: 10 }}>{error}</Text>
+        {shownError ? (
+          <Text style={{ color: theme.colors.statusDanger, fontSize: 12, marginTop: 6, paddingHorizontal: 10 }}>{shownError}</Text>
         ) : null}
       </Modal.Content>
     </Modal>

@@ -149,6 +149,7 @@
     "projectGroup": "لا توجد مساحات عمل بعد"
   },
   "workspaceMenu": {
+    "saveFailed": "تعذّر الحفظ. حاول مرة أخرى.",
     "fallbackTitle": "مساحة العمل",
     "renameTitle": "إعادة تسمية مساحة العمل",
     "moveToGroupTitle": "نقل إلى مجموعة",
@@ -173,6 +174,8 @@
     "archiveConfirm": "أرشفة {{name}}؟ ستتوقف وكلاؤها وطرفياتها، وستضيع التغييرات غير المُثبتة في شجرة العمل."
   },
   "groupMenu": {
+    "chooseWorkspaces": "اختيار مساحات العمل…",
+    "workspacesIn": "مساحات العمل في {{name}}",
     "fallbackTitle": "المجموعة",
     "editGroup": "تعديل المجموعة…",
     "editSubgroup": "تعديل المجموعة الفرعية…",

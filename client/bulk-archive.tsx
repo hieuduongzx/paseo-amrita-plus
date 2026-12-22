@@ -12,6 +12,7 @@ import { useMinuteNow } from "./snapshot-fields";
 import { StatusIndicator, statusLabel } from "./status-indicator";
 import { BackButton } from "./workspace-actions";
 import { descriptorKey, useDescriptorLookup } from "./workspace-descriptors";
+import { useWorkspaceGroups } from "./workspace-groups";
 
 type Snapshot = PluginWorkspaceSnapshot;
 
@@ -94,15 +95,18 @@ function Checkbox({ checked, mixed = false, theme }: { checked: boolean; mixed?:
   );
 }
 
-const WorkspaceChoice = memo(function WorkspaceChoice({
+export const WorkspaceChoice = memo(function WorkspaceChoice({
   reference,
   reasons,
+  detail,
   checked,
   onToggle,
   theme,
 }: {
   reference: WorkspaceRef;
   reasons: readonly HeldReason[];
+  /** Extra text after the branch, such as the group a workspace is in. */
+  detail?: string;
   checked: boolean;
   onToggle(key: string): void;
   theme: PluginTheme;
@@ -110,9 +114,12 @@ const WorkspaceChoice = memo(function WorkspaceChoice({
   const t = useT();
   const row = useWorkspace(reference, selectRow, sameRow);
   if (!row) return null;
-  const note = reasons
-    .map((reason) => (typeof reason === "string" ? t(`bulkArchive.reason.${reason}`) : statusLabel(t, reason.status)))
-    .join(", ");
+  const note = [
+    ...(detail ? [detail] : []),
+    ...reasons.map((reason) =>
+      typeof reason === "string" ? t(`bulkArchive.reason.${reason}`) : statusLabel(t, reason.status),
+    ),
+  ].join(", ");
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -204,6 +211,11 @@ function ChipButton({ label, onPress, theme }: { label: string; onPress(): void;
   );
 }
 
+/** What the sheet lists: a whole project, or one workspace group inside it (`title` is then the group name). */
+export interface BulkArchiveScope extends ProjectTarget {
+  workspaceGroupId?: string;
+}
+
 interface Target {
   ref: WorkspaceRef;
   title: string;
@@ -220,7 +232,7 @@ function BulkArchiveBody({
   cancelRef,
   theme,
 }: {
-  project: ProjectTarget;
+  project: BulkArchiveScope;
   activeKey: string | null;
   includeBackground: boolean;
   onClose(): void;
@@ -234,6 +246,8 @@ function BulkArchiveBody({
   const now = useMinuteNow();
   const lookup = useDescriptorLookup();
   const groupPins = useGroupPins();
+  const { membership } = useWorkspaceGroups().doc;
+  const { workspaceGroupId } = project;
   const [query, setQuery] = useState("");
   const [manual, setManual] = useState<Set<string> | null>(null);
   const [run, setRun] = useState<Run | null>(null);
@@ -241,8 +255,11 @@ function BulkArchiveBody({
 
   const inProject = useCallback(
     (workspace: Snapshot) =>
-      workspace.project.key === project.key && workspace.archivingAt === null && (includeBackground || !workspace.background),
-    [project.key, includeBackground],
+      workspace.project.key === project.key &&
+      (workspaceGroupId === undefined || membership[workspace.ref.key] === workspaceGroupId) &&
+      workspace.archivingAt === null &&
+      (includeBackground || !workspace.background),
+    [project.key, workspaceGroupId, membership, includeBackground],
   );
   const workspaces = useWorkspaces({ where: inProject, orderBy: byStatusTime, groupBy: perWorkspace });
   const byStatus = useWorkspaces({ where: inProject, orderBy: byStatusTime, groupBy: byIndicator });
@@ -562,7 +579,7 @@ function BulkArchiveBody({
   );
 }
 
-/** Archive many of a project's workspaces at once. Nothing archives until the footer button is pressed. */
+/** Archive many of a project's (or one workspace group's) workspaces at once. Nothing archives until the footer button is pressed. */
 export function BulkArchiveModal({
   project,
   activeKey,
@@ -571,13 +588,13 @@ export function BulkArchiveModal({
   onClose,
   theme,
 }: {
-  project: ProjectTarget | null;
+  project: BulkArchiveScope | null;
   /** The open workspace's key; it is never selected by default. */
   activeKey: string | null;
   /** Lists background workspaces too (the view's "Show background workspaces" setting). */
   includeBackground: boolean;
   /** Shows a back button in the title that returns to the project menu. */
-  onBack?(project: ProjectTarget): void;
+  onBack?(project: BulkArchiveScope): void;
   onClose(): void;
   theme: PluginTheme;
 }) {
@@ -599,7 +616,7 @@ export function BulkArchiveModal({
       <Modal.Content scrollable={false} contentContainerStyle={{ padding: 0, gap: 0 }}>
         {project ? (
           <BulkArchiveBody
-            key={project.key}
+            key={project.workspaceGroupId ?? project.key}
             project={project}
             activeKey={activeKey}
             includeBackground={includeBackground}

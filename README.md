@@ -82,6 +82,8 @@ You can switch back to the default sidebar in that same setting.
 ## Act
 
 - **Workspace menu:** copy path or branch, rename, pin, labels, archive.
+- **Workspace groups:** group workspaces inside a project. Choose many at once, edit, archive its workspaces, or delete.
+- **Pins:** pin a workspace globally, in its project, or in its project's group.
 - **Group menu:** edit, new subgroup, move a subgroup to another group or make it top-level, collapse or expand all, delete.
 - **Project:** start a workspace with the **+** button. Open its menu to move or style the project, copy its path, or archive workspaces.
 

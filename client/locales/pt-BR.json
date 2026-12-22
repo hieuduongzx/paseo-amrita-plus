@@ -137,6 +137,7 @@
     "projectGroup": "Nenhum espaço ainda"
   },
   "workspaceMenu": {
+    "saveFailed": "Não foi possível salvar. Tente novamente.",
     "fallbackTitle": "Espaço de trabalho",
     "renameTitle": "Renomear espaço",
     "moveToGroupTitle": "Mover para grupo",
@@ -161,6 +162,8 @@
     "archiveConfirm": "Arquivar {{name}}? Seus agentes e terminais param, e alterações não commitadas no worktree são perdidas."
   },
   "groupMenu": {
+    "chooseWorkspaces": "Escolher workspaces…",
+    "workspacesIn": "Workspaces em {{name}}",
     "fallbackTitle": "Grupo",
     "editGroup": "Editar grupo…",
     "editSubgroup": "Editar subgrupo…",

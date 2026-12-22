@@ -137,6 +137,7 @@
     "projectGroup": "No workspaces yet"
   },
   "workspaceMenu": {
+    "saveFailed": "Couldn't save. Try again.",
     "fallbackTitle": "Workspace",
     "renameTitle": "Rename workspace",
     "moveToGroupTitle": "Move to group",
@@ -161,6 +162,8 @@
     "archiveConfirm": "Archive {{name}}? Its agents and terminals stop, and uncommitted changes in a worktree are lost."
   },
   "groupMenu": {
+    "chooseWorkspaces": "Choose workspaces…",
+    "workspacesIn": "Workspaces in {{name}}",
     "fallbackTitle": "Group",
     "editGroup": "Edit group…",
     "editSubgroup": "Edit subgroup…",

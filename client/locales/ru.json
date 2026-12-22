@@ -143,6 +143,7 @@
     "projectGroup": "Пока нет областей"
   },
   "workspaceMenu": {
+    "saveFailed": "Не удалось сохранить. Повторите попытку.",
     "fallbackTitle": "Рабочая область",
     "renameTitle": "Переименовать область",
     "moveToGroupTitle": "Переместить в группу",
@@ -167,6 +168,8 @@
     "archiveConfirm": "Архивировать {{name}}? Её агенты и терминалы остановятся, а незакоммиченные изменения в worktree будут потеряны."
   },
   "groupMenu": {
+    "chooseWorkspaces": "Выбрать рабочие пространства…",
+    "workspacesIn": "Рабочие пространства в {{name}}",
     "fallbackTitle": "Группа",
     "editGroup": "Изменить группу…",
     "editSubgroup": "Изменить подгруппу…",

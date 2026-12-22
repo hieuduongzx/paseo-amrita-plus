@@ -53,3 +53,44 @@ export function workspaceGroupOf(
   const group = doc.groups.find((entry) => entry.id === groupId);
   return group && group.projectKey === projectKey ? group : null;
 }
+
+/** Puts the `add` workspaces in `groupId`; `remove` ones become ungrouped only if they are still in it. */
+export function withGroupMembers(
+  doc: WorkspaceGroupsDocument,
+  groupId: string,
+  add: readonly string[],
+  remove: readonly string[],
+): WorkspaceGroupsDocument {
+  const removed = new Set(remove);
+  const membership = Object.fromEntries(
+    Object.entries(doc.membership).filter(([key, current]) => !(removed.has(key) && current === groupId)),
+  );
+  for (const key of add) membership[key] = groupId;
+  return { ...doc, membership };
+}
+
+/** Moves a workspace into `groupId`, or ungroups it when `groupId` is null. */
+export function withWorkspaceMoved(
+  doc: WorkspaceGroupsDocument,
+  workspaceKey: string,
+  groupId: string | null,
+): WorkspaceGroupsDocument {
+  const { [workspaceKey]: _previous, ...rest } = doc.membership;
+  return { ...doc, membership: groupId ? { ...rest, [workspaceKey]: groupId } : rest };
+}
+
+/** Removes a group; its workspaces become ungrouped. */
+export function withoutWorkspaceGroup(doc: WorkspaceGroupsDocument, groupId: string): WorkspaceGroupsDocument {
+  return {
+    groups: doc.groups.filter((entry) => entry.id !== groupId),
+    membership: Object.fromEntries(Object.entries(doc.membership).filter(([, current]) => current !== groupId)),
+  };
+}
+
+/** Moves a group to `index` among the other groups. */
+export function withWorkspaceGroupAt(doc: WorkspaceGroupsDocument, groupId: string, index: number): WorkspaceGroupsDocument {
+  const moved = doc.groups.find((entry) => entry.id === groupId);
+  if (!moved) return doc;
+  const others = doc.groups.filter((entry) => entry.id !== groupId);
+  return { ...doc, groups: [...others.slice(0, index), moved, ...others.slice(index)] };
+}

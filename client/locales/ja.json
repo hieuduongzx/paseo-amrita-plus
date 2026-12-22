@@ -137,6 +137,7 @@
     "projectGroup": "ワークスペースはまだありません"
   },
   "workspaceMenu": {
+    "saveFailed": "保存できませんでした。もう一度お試しください。",
     "fallbackTitle": "ワークスペース",
     "renameTitle": "ワークスペース名を変更",
     "moveToGroupTitle": "グループに移動",
@@ -161,6 +162,8 @@
     "archiveConfirm": "{{name}} をアーカイブしますか？エージェントとターミナルは停止し、ワークツリーの未コミットの変更は失われます。"
   },
   "groupMenu": {
+    "chooseWorkspaces": "ワークスペースを選択…",
+    "workspacesIn": "{{name}} のワークスペース",
     "fallbackTitle": "グループ",
     "editGroup": "グループを編集…",
     "editSubgroup": "サブグループを編集…",

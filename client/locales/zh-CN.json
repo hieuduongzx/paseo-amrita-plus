@@ -137,6 +137,7 @@
     "projectGroup": "暂无工作区"
   },
   "workspaceMenu": {
+    "saveFailed": "保存失败，请重试。",
     "fallbackTitle": "工作区",
     "renameTitle": "重命名工作区",
     "moveToGroupTitle": "移动到分组",
@@ -161,6 +162,8 @@
     "archiveConfirm": "归档 {{name}}？其代理和终端将停止，工作树中未提交的更改将丢失。"
   },
   "groupMenu": {
+    "chooseWorkspaces": "选择工作区…",
+    "workspacesIn": "{{name}} 中的工作区",
     "fallbackTitle": "分组",
     "editGroup": "编辑分组…",
     "editSubgroup": "编辑子分组…",

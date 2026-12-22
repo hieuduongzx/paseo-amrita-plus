@@ -43,6 +43,8 @@ Sidebar+ is a sidebar view where you create groups for your projects, or group w
 
 - **Workspace menu:** copy path or branch, rename, pin, labels, and archive with a confirm step.
 - **Project menu:** new workspace, copy path, color and icon, move to group, and archive workspaces.
+- **Workspace groups:** group workspaces inside a project, choose which workspaces belong to a group, and archive a group's workspaces in bulk.
+- **Pins:** pin a workspace globally, in its project, or in its project's group.
 - **Group menu:** edit, new subgroup, move a subgroup to another group or make it a top-level group, collapse or expand all projects, and delete.
 - **Bulk archive:** archive many workspaces from a project at once, with quick picks for done, merged, and idle workspaces. Running, needs input, pinned, and currently open workspaces, and those with an open or draft PR, are unselected by default.
 

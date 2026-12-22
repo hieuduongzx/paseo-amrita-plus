@@ -137,6 +137,7 @@
     "projectGroup": "Aucun espace pour l’instant"
   },
   "workspaceMenu": {
+    "saveFailed": "Échec de l’enregistrement. Réessayez.",
     "fallbackTitle": "Espace de travail",
     "renameTitle": "Renommer l’espace",
     "moveToGroupTitle": "Déplacer dans un groupe",
@@ -161,6 +162,8 @@
     "archiveConfirm": "Archiver {{name}} ? Ses agents et terminaux s’arrêtent, et les modifications non validées du worktree sont perdues."
   },
   "groupMenu": {
+    "chooseWorkspaces": "Choisir les espaces de travail…",
+    "workspacesIn": "Espaces de travail de {{name}}",
     "fallbackTitle": "Groupe",
     "editGroup": "Modifier le groupe…",
     "editSubgroup": "Modifier le sous-groupe…",

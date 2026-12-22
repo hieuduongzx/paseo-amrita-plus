@@ -45,9 +45,10 @@ import { type MessageKey, useT } from "./i18n";
 import { useGroups } from "./groups";
 import { GroupMenuModal } from "./group-menu";
 import { MoveGroupModal, MoveProjectModal, type ProjectTarget } from "./move-project";
+import { ChooseWorkspacesModal } from "./move-workspaces";
 import { ProjectMark } from "./project-icon";
 import { ProjectMenuModal, type ProjectMenuTarget } from "./project-menu";
-import { BulkArchiveModal } from "./bulk-archive";
+import { BulkArchiveModal, type BulkArchiveScope } from "./bulk-archive";
 import { applyStoredOrder, moveKey } from "../shared/pinned-order";
 import { usePinnedOrder } from "./pinned-order";
 import { useWorkspaceOrder } from "./workspace-order";
@@ -779,7 +780,8 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
   };
   const [movingGroup, setMovingGroup] = useState<Group | null>(null);
   const [moving, setMoving] = useState<ProjectTarget | null>(null);
-  const [archivingMany, setArchivingMany] = useState<ProjectTarget | null>(null);
+  const [archivingMany, setArchivingMany] = useState<BulkArchiveScope | null>(null);
+  const [choosingGroupId, setChoosingGroupId] = useState<string | null>(null);
   const [projectMenu, setProjectMenu] = useState<ProjectMenuTarget | null>(null);
   const [groupMenuId, setGroupMenuId] = useState<string | null>(null);
   const [workspaceGroupMenuId, setWorkspaceGroupMenuId] = useState<string | null>(null);
@@ -1961,6 +1963,12 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
   });
   const menuGroup = groupsDoc.groups.find((group) => group.id === groupMenuId) ?? null;
   const menuWorkspaceGroup = workspaceGroupsDoc.groups.find((group) => group.id === workspaceGroupMenuId) ?? null;
+  const menuWorkspaceGroupEmpty =
+    !menuWorkspaceGroup ||
+    !unfiltered
+      .find((project) => String(project.key) === menuWorkspaceGroup.projectKey)
+      ?.items.some((reference) => workspaceGroupsDoc.membership[reference.key] === menuWorkspaceGroup.id);
+  const choosingGroup = workspaceGroupsDoc.groups.find((group) => group.id === choosingGroupId) ?? null;
   const menuGroupParent = menuGroup ? parentOf(groupsDoc, menuGroup) : null;
   const menuGroupProjects = menuGroup
     ? (menuGroupParent ? membersOf(menuGroup.id) : allMembersOf(menuGroup.id)).map((project) => String(project.key))
@@ -2269,11 +2277,30 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
         />
         <WorkspaceGroupMenuModal
           group={menuWorkspaceGroup}
+          empty={menuWorkspaceGroupEmpty}
+          onChoose={(group) => {
+            setWorkspaceGroupMenuId(null);
+            setChoosingGroupId(group.id);
+          }}
           onEdit={(group) => {
             setWorkspaceGroupMenuId(null);
             setEditingWorkspaceGroup({ mode: "edit", group });
           }}
+          onArchiveMany={(group) => {
+            setWorkspaceGroupMenuId(null);
+            setArchivingMany({ key: group.projectKey, title: group.name, workspaceGroupId: group.id });
+          }}
           onClose={() => setWorkspaceGroupMenuId(null)}
+          theme={theme}
+        />
+        <ChooseWorkspacesModal
+          group={choosingGroup}
+          includeBackground={settings.showBackground}
+          onBack={(group) => {
+            setChoosingGroupId(null);
+            setWorkspaceGroupMenuId(group.id);
+          }}
+          onClose={() => setChoosingGroupId(null)}
           theme={theme}
         />
         <MoveProjectModal
@@ -2295,7 +2322,8 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
           includeBackground={settings.showBackground}
           onBack={(target) => {
             setArchivingMany(null);
-            setProjectMenu({ ...target, ref: projectRefs.get(target.key) ?? null });
+            if (target.workspaceGroupId) setWorkspaceGroupMenuId(target.workspaceGroupId);
+            else setProjectMenu({ ...target, ref: projectRefs.get(target.key) ?? null });
           }}
           onClose={() => setArchivingMany(null)}
           theme={theme}

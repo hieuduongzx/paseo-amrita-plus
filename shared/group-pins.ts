@@ -42,6 +42,15 @@ export function removePinKey(keys: readonly string[], key: string): string[] {
   return keys.filter((entry) => entry !== key);
 }
 
+/** Pins `key` in one local scope and clears the other; "none" clears both. */
+export function withPinScope(state: GroupPinsState, key: string, scope: LocalPinScope): GroupPinsState {
+  return {
+    ...state,
+    keys: scope === "group" ? addPinKey(state.keys, key) : removePinKey(state.keys, key),
+    projectKeys: scope === "project" ? addPinKey(state.projectKeys, key) : removePinKey(state.projectKeys, key),
+  };
+}
+
 /** Orders `items` that appear in `pinnedKeys` by their position in `pinnedKeys`. */
 export function orderPinnedItems<T>(
   items: readonly T[],
