@@ -4,7 +4,7 @@ import { SidebarPlusView } from "./client/sidebar-view";
 
 export default function contribute(client: PluginClientContext) {
   return client.addSidebarView({
-    id: "sidebar-plus",
+    id: "sidebar",
     title: messages.message("view.title"),
     description: messages.message("view.description"),
     Component: SidebarPlusView,

@@ -1,6 +1,6 @@
 {
   "view": {
-    "title": "Sidebar+",
+    "title": "Amrita+",
     "description": "Проекты и рабочие области, упорядоченные по-вашему"
   },
   "header": {
@@ -264,7 +264,7 @@
     "newWorkspaces": "Новые области",
     "openTopWorkspace": "Открывать верхнюю рабочую область",
     "projectIcons": "Значки проектов",
-    "sidebarPlus": "Sidebar+",
+    "sidebarPlus": "Amrita+",
     "paseo": "Paseo",
     "checks": "Проверки",
     "rowTitle": "Заголовок строки",

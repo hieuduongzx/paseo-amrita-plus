@@ -1,6 +1,6 @@
 {
   "view": {
-    "title": "Sidebar+",
+    "title": "Amrita+",
     "description": "프로젝트와 워크스페이스를 원하는 대로 정리"
   },
   "header": {
@@ -252,7 +252,7 @@
     "newWorkspaces": "새 워크스페이스",
     "openTopWorkspace": "맨 위 워크스페이스 열기",
     "projectIcons": "프로젝트 아이콘",
-    "sidebarPlus": "Sidebar+",
+    "sidebarPlus": "Amrita+",
     "paseo": "Paseo",
     "checks": "검사",
     "rowTitle": "행 제목",

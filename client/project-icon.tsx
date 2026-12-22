@@ -43,7 +43,7 @@ function useProjectIcon(reference: ProjectRef, enabled: boolean): string | null 
   return key === null ? null : (loaded.get(key) ?? null);
 }
 
-/** A project heading's mark: Paseo's project icon when `paseoIcon` is on and the project has one, else the Sidebar+ mark. */
+/** A project heading's mark: Paseo's project icon when `paseoIcon` is on and the project has one, else the Amrita+ mark. */
 export function ProjectMark({
   reference,
   paseoIcon,

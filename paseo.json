@@ -4,10 +4,10 @@
   },
   "scripts": {
     "typecheck": { "command": "npm run typecheck" },
-    "plugin-install": { "command": "paseo plugin install \"$PWD\" --id sidebar-plus" },
-    "plugin-reload": { "command": "paseo plugin reload sidebar-plus" },
+    "plugin-install": { "command": "paseo plugin install \"$PWD\" --id amrita-plus" },
+    "plugin-reload": { "command": "paseo plugin reload amrita-plus" },
     "plugin-status": { "command": "paseo plugin ls" },
-    "plugin-logs": { "command": "paseo plugin logs sidebar-plus" }
+    "plugin-logs": { "command": "paseo plugin logs amrita-plus" }
   },
   "metadataGeneration": {
     "title": {

@@ -1,10 +1,12 @@
-# Sidebar+
+# Amrita+
 
-**Your sidebar, organized. See every status at a glance.**
+**My own additions to Paseo, in one plugin.** The first is an organized sidebar; more parts of Paseo can follow.
 
-![Sidebar+ for Paseo: groups and subgroups, with status, pull requests, checks, diff stats, and services on every row](assets/00-thumbnail.png)
+Based on [Sidebar+](https://github.com/finly/paseo-sidebar-plus) by finly (MIT).
 
-Sidebar+ puts your Paseo projects in groups and subgroups, and shows status, pull requests, checks, diff stats, and services on every workspace row.
+![Amrita+ for Paseo: groups and subgroups, with status, pull requests, checks, diff stats, and services on every row](assets/00-thumbnail.png)
+
+Amrita+ puts your Paseo projects in groups and subgroups, and shows status, pull requests, checks, diff stats, and services on every workspace row.
 
 https://github.com/user-attachments/assets/3d32fc54-c547-4ff6-aab1-5a94cf61741d
 
@@ -13,26 +15,25 @@ https://github.com/user-attachments/assets/3d32fc54-c547-4ff6-aab1-5a94cf61741d
 - **Collapsed a project?** Its status dot still tells you when a workspace needs input.
 - **PRs merged?** Select those workspaces and archive them together.
 
-![Sidebar+ grouped by project, with Pinned, status, pull requests, checks, and services](assets/01-hero.png)
+![Amrita+ grouped by project, with Pinned, status, pull requests, checks, and services](assets/01-hero.png)
 
 ## Get started
 
 Requires Paseo 0.16.0 or later on the daemon and the app.
 
 1. Turn on **Enable plugins** in **Settings > Plugins**.
-2. Install Sidebar+:
+2. Install Amrita+:
 
    ```bash
-   paseo plugin add finly/sidebar-plus
+   git clone https://github.com/hieuduongzx/paseo-sidebar-plus.git
+   paseo plugin install /absolute/path/to/paseo-sidebar-plus
    ```
 
-   Or paste `finly/sidebar-plus` into **Settings > Plugins > Plugin source** and select **Install plugin**.
-
-3. Choose **Sidebar+** in **Settings > Sidebar**.
+3. Choose **Amrita+** in **Settings > Sidebar**.
 
 You can switch back to the default sidebar in that same setting.
 
-## Why Sidebar+
+## Why Amrita+
 
 - **Stop clicking into workspaces.** PR state and checks sit right in the row.
 - **Know what's running.** Services and ports, at a glance.
@@ -46,7 +47,7 @@ You can switch back to the default sidebar in that same setting.
 - **Order** workspaces by name, last activity, or creation date, or drag them into a manual order saved per project.
 - **Caps** per section: show the newest few workspaces and hide ones untouched for a set number of days. The rest sit behind a Show more row.
 - **Open top workspace**, optional: a click on a project name opens its top workspace.
-- **Paseo project icons**, optional: project names show the icon Paseo uses for the project, uploaded in its project settings or found in the repository. Projects without one keep their Sidebar+ icon.
+- **Paseo project icons**, optional: project names show the icon Paseo uses for the project, uploaded in its project settings or found in the repository. Projects without one keep their Amrita+ icon.
 - **Pinned** section with its own color and icon.
 - **Collapse** groups and projects. They show a count, plus a status dot when work needs attention or is running. Collapse all in the header folds or opens every section, and sections can start collapsed.
 
@@ -127,8 +128,9 @@ Open **Display preferences** with the sliders button to choose row fields, adjus
 ```bash
 npm install
 npm run typecheck
-paseo plugin install "$PWD" --id sidebar-plus
-paseo plugin reload sidebar-plus
+npm test
+paseo plugin install "$PWD" --id amrita-plus
+paseo plugin reload amrita-plus
 ```
 
 ## License

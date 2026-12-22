@@ -53,7 +53,7 @@ function ProjectItems({
 }
 
 /**
- * A project's ⋯ actions: new workspace, copy path, edit (Sidebar+ icon and color), move to group, archive workspaces (bulk sheet). Project settings, open in new
+ * A project's ⋯ actions: new workspace, copy path, edit (Amrita+ icon and color), move to group, archive workspaces (bulk sheet). Project settings, open in new
  * window, open in file manager, and remove project are not available to plugins in SDK 0.17.3.
  */
 export function ProjectMenuModal({
@@ -70,7 +70,7 @@ export function ProjectMenuModal({
   onNewWorkspace(reference: ProjectRef): void;
   /** Opens the editor to create a workspace group inside this project. */
   onNewWorkspaceGroup(project: ProjectTarget): void;
-  /** Opens the Sidebar+ project appearance editor (icon and color). */
+  /** Opens the Amrita+ project appearance editor (icon and color). */
   onEdit(project: ProjectTarget): void;
   onMove(project: ProjectTarget): void;
   /** Opens the bulk archive sheet; nothing archives from the menu itself. */

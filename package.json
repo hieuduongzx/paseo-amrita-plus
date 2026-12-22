@@ -1,6 +1,6 @@
 {
-  "name": "paseo-sidebar-plus",
-  "version": "0.5.2",
+  "name": "paseo-amrita-plus",
+  "version": "0.6.0",
   "description": "Organize sidebar projects into groups and subgroups, and see status, pull requests, and checks on every workspace.",
   "keywords": [
     "paseo",
@@ -8,11 +8,14 @@
     "sidebar",
     "workspaces"
   ],
-  "author": "finly",
+  "author": "hieuduongzx",
+  "contributors": [
+    "finly (Sidebar+, the original plugin)"
+  ],
   "license": "MIT",
-  "repository": "github:finly/paseo-sidebar-plus",
-  "homepage": "https://github.com/finly/paseo-sidebar-plus#readme",
-  "bugs": "https://github.com/finly/paseo-sidebar-plus/issues",
+  "repository": "github:hieuduongzx/paseo-sidebar-plus",
+  "homepage": "https://github.com/hieuduongzx/paseo-sidebar-plus#readme",
+  "bugs": "https://github.com/hieuduongzx/paseo-sidebar-plus/issues",
   "private": true,
   "files": [
     "paseo-plugin.json",

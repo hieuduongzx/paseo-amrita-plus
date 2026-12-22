@@ -1,6 +1,6 @@
 {
   "view": {
-    "title": "Sidebar+",
+    "title": "Amrita+",
     "description": "المشاريع ومساحات العمل، منظّمة على طريقتك"
   },
   "header": {
@@ -276,7 +276,7 @@
     "newWorkspaces": "مساحات عمل جديدة",
     "openTopWorkspace": "فتح أول مساحة عمل",
     "projectIcons": "أيقونات المشاريع",
-    "sidebarPlus": "Sidebar+",
+    "sidebarPlus": "Amrita+",
     "paseo": "Paseo",
     "checks": "الفحوص",
     "rowTitle": "عنوان الصف",

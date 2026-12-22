@@ -1,9 +1,9 @@
-O Sidebar+ é uma visualização de barra lateral em que você cria grupos para seus projetos ou agrupa os workspaces por status ou rótulo. As linhas dos workspaces mostram o status do agente e podem incluir branch, pull request, verificações e serviços.
+O Amrita+ é uma visualização de barra lateral em que você cria grupos para seus projetos ou agrupa os workspaces por status ou rótulo. As linhas dos workspaces mostram o status do agente e podem incluir branch, pull request, verificações e serviços.
 
 ## Configuração
 
 - Requer Paseo 0.16.0 ou posterior no daemon e no app.
-- Depois de instalar, escolha **Sidebar+** em **Configurações > Barra lateral**. Escolha ali a barra lateral padrão para voltar.
+- Depois de instalar, escolha **Amrita+** em **Configurações > Barra lateral**. Escolha ali a barra lateral padrão para voltar.
 - Selecione o botão de controles deslizantes no topo da visualização para abrir as **Preferências de exibição**. Lá você muda os campos das linhas, o tamanho do texto, a altura da linha ou o recuo.
 - Disponível em inglês, chinês (simplificado), japonês, coreano, espanhol, francês, português (Brasil), russo e árabe.
 
@@ -13,7 +13,7 @@ O Sidebar+ é uma visualização de barra lateral em que você cria grupos para 
 - **Arrastar para organizar:** reordene grupos, subgrupos, projetos e workspaces fixados, ou arraste um projeto para outro grupo. Em telas sensíveis ao toque, mantenha pressionado primeiro.
 - **Recolher:** grupos e projetos recolhidos mostram uma contagem, e um ponto de status quando algo precisa de atenção ou está em execução. O botão Recolher tudo no cabeçalho recolhe ou expande todas as seções de uma vez. As seções também podem começar recolhidas.
 - **Abrir o primeiro espaço:** opcional. Um clique no nome de um projeto abre o primeiro workspace dele, e a seta recolhe o projeto.
-- **Ícones de projeto:** opcional. Os nomes dos projetos mostram o ícone de projeto do Paseo, enviado nas configurações do projeto no Paseo ou encontrado no repositório, no lugar do ícone do Sidebar+. Projetos sem ícone mantêm o ícone do Sidebar+.
+- **Ícones de projeto:** opcional. Os nomes dos projetos mostram o ícone de projeto do Paseo, enviado nas configurações do projeto no Paseo ou encontrado no repositório, no lugar do ícone do Amrita+. Projetos sem ícone mantêm o ícone do Amrita+.
 - **Agrupar por:** projeto, status ou rótulo.
 - **Ordem:** por nome, última atividade ou data de criação, ou Manual para arrastar os workspaces para uma ordem salva. Em Manual, Espaços novos define onde ficam os que não foram arrastados.
 - **Limites:** mostre os poucos workspaces mais recentes por seção de projeto ou rótulo, e oculte os que estão sem uso há um número definido de dias. O restante fica atrás de uma linha Mostrar mais, a contagem do cabeçalho continua sendo a total, o workspace aberto sempre aparece, e a busca ou os filtros ignoram os limites.

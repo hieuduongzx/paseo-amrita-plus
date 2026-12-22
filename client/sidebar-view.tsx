@@ -234,7 +234,7 @@ function HeadingButton({
 }
 
 /**
- * A project heading: collapse chevron, Sidebar+ or Paseo icon, name (tinted by its color), optional host tag, workspace count, then + (new workspace)
+ * A project heading: collapse chevron, Amrita+ or Paseo icon, name (tinted by its color), optional host tag, workspace count, then + (new workspace)
  * and ⋯ (menu) buttons, always shown.
  */
 function ProjectHeader({
@@ -262,9 +262,9 @@ function ProjectHeader({
   title: string;
   /** The project, to read its Paseo icon; null while Paseo does not list it. */
   reference: ProjectRef | null;
-  /** Draw Paseo's own project icon instead of the Sidebar+ icon, where the project has one. */
+  /** Draw Paseo's own project icon instead of the Amrita+ icon, where the project has one. */
   paseoIcon: boolean;
-  /** Sidebar+ icon and color for the project; none keeps the muted default. */
+  /** Amrita+ icon and color for the project; none keeps the muted default. */
   appearance: Appearance;
   /** Host label shown after the name when projects span several hosts; null hides it. */
   hostTag: string | null;
@@ -559,7 +559,7 @@ function ShowMoreRow({
 }
 
 /**
- * The Pinned section heading: collapse chevron, Sidebar+ icon, title (tinted by its color), count, and a
+ * The Pinned section heading: collapse chevron, Amrita+ icon, title (tinted by its color), count, and a
  * ⋯ button that opens the Pinned icon and color editor (always shown).
  */
 function PinnedHeader({
@@ -787,7 +787,7 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
   const [workspaceGroupMenuId, setWorkspaceGroupMenuId] = useState<string | null>(null);
   const [editingWorkspaceGroup, setEditingWorkspaceGroup] = useState<WorkspaceGroupEditorTarget | null>(null);
   const [menuFor, setMenuFor] = useState<WorkspaceRef | null>(null);
-  /** The heading whose Sidebar+ icon and color are being edited, or null when the editor is closed. */
+  /** The heading whose Amrita+ icon and color are being edited, or null when the editor is closed. */
   const [editingAppearance, setEditingAppearance] = useState<{ kind: "project"; project: ProjectTarget } | { kind: "pinned" } | null>(null);
   const {
     state: appearanceState,

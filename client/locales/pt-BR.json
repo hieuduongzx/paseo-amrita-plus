@@ -1,6 +1,6 @@
 {
   "view": {
-    "title": "Sidebar+",
+    "title": "Amrita+",
     "description": "Projetos e espaços de trabalho, organizados do seu jeito"
   },
   "header": {
@@ -252,7 +252,7 @@
     "newWorkspaces": "Espaços novos",
     "openTopWorkspace": "Abrir o primeiro espaço",
     "projectIcons": "Ícones de projeto",
-    "sidebarPlus": "Sidebar+",
+    "sidebarPlus": "Amrita+",
     "paseo": "Paseo",
     "checks": "Verificações",
     "rowTitle": "Título da linha",

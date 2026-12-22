@@ -1,9 +1,9 @@
-Sidebar+ est une vue de barre latérale où vous créez des groupes pour vos projets, ou regroupez les espaces de travail par statut ou par libellé. Les lignes des espaces de travail affichent le statut de l’agent et peuvent inclure la branche, la pull request, les vérifications et les services.
+Amrita+ est une vue de barre latérale où vous créez des groupes pour vos projets, ou regroupez les espaces de travail par statut ou par libellé. Les lignes des espaces de travail affichent le statut de l’agent et peuvent inclure la branche, la pull request, les vérifications et les services.
 
 ## Configuration
 
 - Nécessite Paseo 0.16.0 ou une version ultérieure sur le daemon et l’application.
-- Après l’installation, choisissez **Sidebar+** dans **Paramètres > Barre latérale**. Choisissez-y la barre latérale par défaut pour revenir en arrière.
+- Après l’installation, choisissez **Amrita+** dans **Paramètres > Barre latérale**. Choisissez-y la barre latérale par défaut pour revenir en arrière.
 - Sélectionnez le bouton à curseurs en haut de la vue pour ouvrir les **Préférences d’affichage**. Vous pouvez y modifier les champs des lignes, la taille du texte, la hauteur de ligne ou le retrait.
 - Disponible en anglais, chinois (simplifié), japonais, coréen, espagnol, français, portugais (Brésil), russe et arabe.
 
@@ -13,7 +13,7 @@ Sidebar+ est une vue de barre latérale où vous créez des groupes pour vos pro
 - **Glisser pour organiser :** réorganisez les groupes, les sous-groupes, les projets et les espaces de travail épinglés, ou faites glisser un projet vers un autre groupe. Sur écran tactile, appuyez longuement d’abord.
 - **Replier :** les groupes et projets repliés affichent un nombre, et un point de statut quand un travail demande votre attention ou est en cours. Le bouton Tout replier de l’en-tête replie ou déplie toutes les sections d’un coup. Les sections peuvent aussi être repliées par défaut.
 - **Ouvrir le premier espace :** facultatif. Un clic sur le nom d’un projet ouvre son premier espace de travail, et le chevron replie le projet.
-- **Icônes de projet :** facultatif. Les noms des projets affichent l’icône de projet de Paseo, importée dans les paramètres du projet de Paseo ou trouvée dans le dépôt, à la place de l’icône Sidebar+. Les projets sans icône gardent leur icône Sidebar+.
+- **Icônes de projet :** facultatif. Les noms des projets affichent l’icône de projet de Paseo, importée dans les paramètres du projet de Paseo ou trouvée dans le dépôt, à la place de l’icône Amrita+. Les projets sans icône gardent leur icône Amrita+.
 - **Grouper par :** projet, statut ou libellé.
 - **Ordre :** par nom, dernière activité ou date de création, ou Manuel pour faire glisser les espaces de travail dans un ordre enregistré. En Manuel, Nouveaux espaces choisit où se placent ceux qui n’ont pas été déplacés.
 - **Limites :** affichez les quelques espaces de travail les plus récents par section de projet ou de libellé, et masquez ceux inactifs depuis un nombre de jours défini. Les autres restent derrière une ligne Afficher plus, le nombre dans l’en-tête reste le total, l’espace de travail ouvert s’affiche toujours, et la recherche ou les filtres ignorent les limites.

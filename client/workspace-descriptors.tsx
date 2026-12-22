@@ -92,12 +92,12 @@ function followHost(store: DescriptorStore, hostId: string): () => void {
       });
       release = () => {
         unsubscribe();
-        void subscription.release().catch((error) => console.error("[sidebar-plus] feed release failed", error));
+        void subscription.release().catch((error) => console.error("[amrita-plus] feed release failed", error));
       };
       if (disposed) release();
       else store.replaceHost(hostId, result.entries);
     })
-    .catch((error) => console.error(`[sidebar-plus] workspace feed failed for host ${hostId}`, error));
+    .catch((error) => console.error(`[amrita-plus] workspace feed failed for host ${hostId}`, error));
   return () => {
     disposed = true;
     release?.();

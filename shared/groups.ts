@@ -30,7 +30,7 @@ export type Group = z.output<typeof group>;
  * Host-scoped (shared across devices) groups document.
  * `groups` array order is the display order (top-level groups, and each group's subgroups among themselves). `membership` maps a project key
  * (`ProjectRef.key`, host-qualified) to a group id; unmapped projects are ungrouped.
- * `projectOrder` is the Sidebar+ project display order (project keys) inside every group and ungrouped;
+ * `projectOrder` is the Amrita+ project display order (project keys) inside every group and ungrouped;
  * unlisted projects follow, in their natural order.
  */
 export const groupsSettings = defineSettings({

@@ -1,6 +1,6 @@
 {
   "view": {
-    "title": "Sidebar+",
+    "title": "Amrita+",
     "description": "按你的方式整理项目和工作区"
   },
   "header": {
@@ -252,7 +252,7 @@
     "newWorkspaces": "新工作区",
     "openTopWorkspace": "打开最上方的工作区",
     "projectIcons": "项目图标",
-    "sidebarPlus": "Sidebar+",
+    "sidebarPlus": "Amrita+",
     "paseo": "Paseo",
     "checks": "检查",
     "rowTitle": "行标题",

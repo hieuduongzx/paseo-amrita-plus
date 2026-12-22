@@ -1,9 +1,9 @@
-Sidebar+ es una vista de barra lateral en la que creas grupos para tus proyectos o agrupas los espacios de trabajo por estado o etiqueta. Las filas de los espacios de trabajo muestran el estado del agente y pueden incluir la rama, el pull request, las comprobaciones y los servicios.
+Amrita+ es una vista de barra lateral en la que creas grupos para tus proyectos o agrupas los espacios de trabajo por estado o etiqueta. Las filas de los espacios de trabajo muestran el estado del agente y pueden incluir la rama, el pull request, las comprobaciones y los servicios.
 
 ## Configuración
 
 - Requiere Paseo 0.16.0 o posterior en el daemon y en la app.
-- Después de instalarlo, elige **Sidebar+** en **Ajustes > Barra lateral**. Elige ahí la barra lateral predeterminada para volver.
+- Después de instalarlo, elige **Amrita+** en **Ajustes > Barra lateral**. Elige ahí la barra lateral predeterminada para volver.
 - Selecciona el botón de controles deslizantes en la parte superior de la vista para abrir **Preferencias de vista**. Ahí puedes cambiar los campos de las filas, el tamaño de texto, el alto de fila o la sangría.
 - Disponible en inglés, chino (simplificado), japonés, coreano, español, francés, portugués (Brasil), ruso y árabe.
 
@@ -13,7 +13,7 @@ Sidebar+ es una vista de barra lateral en la que creas grupos para tus proyectos
 - **Arrastrar para ordenar:** reordena grupos, subgrupos, proyectos y espacios de trabajo fijados, o arrastra un proyecto a otro grupo. En pantallas táctiles, mantén pulsado primero.
 - **Contraer:** los grupos y proyectos contraídos muestran un recuento, y un punto de estado cuando algo requiere atención o está en curso. El botón Contraer todo del encabezado contrae o expande todas las secciones a la vez. Las secciones también pueden empezar contraídas.
 - **Abrir el primer espacio:** opcional. Un clic en el nombre de un proyecto abre su primer espacio de trabajo, y la flecha contrae el proyecto.
-- **Iconos de proyecto:** opcional. Los nombres de los proyectos muestran el icono del proyecto de Paseo, subido en los ajustes del proyecto de Paseo o encontrado en el repositorio, en lugar del icono de Sidebar+. Los proyectos sin icono conservan su icono de Sidebar+.
+- **Iconos de proyecto:** opcional. Los nombres de los proyectos muestran el icono del proyecto de Paseo, subido en los ajustes del proyecto de Paseo o encontrado en el repositorio, en lugar del icono de Amrita+. Los proyectos sin icono conservan su icono de Amrita+.
 - **Agrupar por:** proyecto, estado o etiqueta.
 - **Orden:** por nombre, última actividad o fecha de creación, o Manual para arrastrar los espacios de trabajo a un orden guardado. En Manual, Espacios nuevos elige dónde quedan los que no se han arrastrado.
 - **Límites:** muestra los pocos espacios de trabajo más recientes de cada sección de proyecto o etiqueta, y oculta los que llevan sin tocarse un número de días fijado. El resto queda tras una fila Mostrar más, el recuento del encabezado sigue siendo el total, el espacio de trabajo abierto siempre se muestra, y la búsqueda o los filtros ignoran los límites.
