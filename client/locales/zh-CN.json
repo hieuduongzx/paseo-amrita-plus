@@ -121,6 +121,7 @@
     "expandAll": "展开所有分区",
     "showAgents_one": "显示 {{name}} 中正在运行的 {{count}} 个代理",
     "showAgents_other": "显示 {{name}} 中正在运行的 {{count}} 个代理",
+    "showSubagents": "显示 {{name}} 中的子代理",
     "openAgent": "打开代理 {{name}}",
     "pinnedInGroup": "已在分组内置顶",
     "pinnedInProject": "已在项目内置顶"

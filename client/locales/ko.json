@@ -121,6 +121,7 @@
     "expandAll": "모든 섹션 펼치기",
     "showAgents_one": "{{name}}에서 실행 중인 에이전트 {{count}}개 보기",
     "showAgents_other": "{{name}}에서 실행 중인 에이전트 {{count}}개 보기",
+    "showSubagents": "{{name}}의 하위 에이전트 표시",
     "openAgent": "에이전트 {{name}} 열기",
     "pinnedInGroup": "그룹에 고정됨",
     "pinnedInProject": "프로젝트에 고정됨"

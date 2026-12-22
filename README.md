@@ -60,7 +60,7 @@ You can switch back to the default sidebar in that same setting.
 - **Pull request** number and state: open, draft, merged, or closed. Press it to open the PR.
 - **Checks** as passed, pending, or failed count. Show them with text, as an icon only, or hide them.
 - **Diff stats**, **running services** (with ports when available), and **labels**.
-- **Running agents** per workspace, sub-agents included, on by default. Press the count to list them and open one.
+- **Agents** per workspace, on by default. Press the arrow and count on a row to unfold its sub-agents and running agents right below it, and open one. Finished sub-agents stay listed until archived.
 - **Last activity** time, on by default.
 - **Row title** from the workspace title, name, or branch.
 - **Background workspaces** stay hidden unless you turn them on.

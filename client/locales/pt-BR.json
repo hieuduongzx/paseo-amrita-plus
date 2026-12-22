@@ -121,6 +121,7 @@
     "expandAll": "Expandir todas as seções",
     "showAgents_one": "Mostrar {{count}} agente em execução em {{name}}",
     "showAgents_other": "Mostrar {{count}} agentes em execução em {{name}}",
+    "showSubagents": "Mostrar os subagentes de {{name}}",
     "openAgent": "Abrir agente {{name}}",
     "pinnedInGroup": "Fixado no grupo",
     "pinnedInProject": "Fixado no projeto"

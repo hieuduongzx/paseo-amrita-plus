@@ -9,7 +9,7 @@ import { CountChip } from "./count-chip";
 import { useT } from "./i18n";
 import { useLabelFieldValues } from "./label-fields";
 import { usePullRequestFieldValues } from "./pull-request-fields";
-import { useRunningAgentCount } from "./running-agents";
+import { useRunningAgentCount, useSubagentCount } from "./running-agents";
 import { useServiceFieldValues } from "./service-fields";
 import { STATUS_SLOT_SIZE, StatusIndicator } from "./status-indicator";
 import { lastActivityText, selectSnapshotFields, snapshotFieldText, useMinuteNow } from "./snapshot-fields";
@@ -192,6 +192,11 @@ export const WorkspaceRow = memo(function WorkspaceRow({
   }, [snapshot, now, additions, deletions, theme, metrics, labels, pullRequest, services, fieldValues]);
   const lastActivity = settings.showLastActivity && snapshot ? lastActivityText(snapshot, now, t) : null;
   const runningAgents = useRunningAgentCount(reference, settings.showRunningAgents);
+  const subagents = useSubagentCount(reference, settings.showRunningAgents);
+  const runningSubagents = useSubagentCount(reference, settings.showRunningAgents, true);
+  // With sub-agents the count is about them, as in the chat's own sub-agents pill; the row stands for the main agent.
+  const runningShown = subagents > 0 ? runningSubagents : runningAgents;
+  const hasAgentList = runningAgents > 0 || subagents > 0;
   const listOpen = useAgentListOpen(reference.key);
   const listAllowed = settings.showRunningAgents && workspace !== null && !workspace.archiving;
   // Turning the count off or archiving the workspace closes its agent list.
@@ -280,15 +285,36 @@ export const WorkspaceRow = memo(function WorkspaceRow({
             <Icon name="Pin" color={pinBadgeColor ?? theme.colors.accent} size={Math.max(11, metrics.secondaryFontSize - 1)} />
           </View>
         ) : null}
-        {listAllowed && runningAgents > 0 ? (
+        {listAllowed && hasAgentList ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t("a11y.showAgents", { count: runningAgents, name: workspace.label })}
+            accessibilityLabel={
+              subagents > 0
+                ? t("a11y.showSubagents", { name: workspace.label })
+                : t("a11y.showAgents", { count: runningAgents, name: workspace.label })
+            }
             accessibilityState={{ expanded: listOpen }}
             onPress={() => setAgentListOpen(reference.key, !listOpen)}
-            hitSlop={8}
+            hitSlop={6}
+            style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
+              flexShrink: 0,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 2,
+              height: 20,
+              paddingLeft: 2,
+              marginVertical: -2,
+              borderRadius: 5,
+              backgroundColor: pressed || hovered ? theme.colors.border : "transparent",
+            })}
           >
-            <CountChip count={runningAgents} theme={theme} color={theme.colors.accent} />
+            <Icon name={listOpen ? "ChevronDown" : "ChevronRight"} color={theme.colors.foregroundMuted} size={12} />
+            {/* Accent: how many run now. Muted: nothing runs, so how many sub-agents there are. */}
+            {runningShown > 0 ? (
+              <CountChip count={runningShown} theme={theme} color={theme.colors.accent} />
+            ) : (
+              <CountChip count={subagents} theme={theme} />
+            )}
           </Pressable>
         ) : null}
         {archiving ? (
@@ -344,11 +370,11 @@ export const WorkspaceRow = memo(function WorkspaceRow({
   );
   // The list sits inside the row's block, so it moves with the row when dragged. The wrapper always
   // renders, so opening the list does not remount the row and drop keyboard focus from the chip.
-  // With nothing running the list hides but stays open, so it shows again when the next agent starts.
+  // With nothing to list it hides but stays open, so it shows again when the next agent starts.
   return (
     <View>
       {row}
-      {listOpen && runningAgents > 0 ? (
+      {listOpen && listAllowed && hasAgentList ? (
         <WorkspaceAgentList
           reference={reference}
           navigation={navigation}

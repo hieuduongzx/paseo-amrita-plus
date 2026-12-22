@@ -121,6 +121,7 @@
     "expandAll": "Déplier toutes les sections",
     "showAgents_one": "Afficher {{count}} agent en cours dans {{name}}",
     "showAgents_other": "Afficher {{count}} agents en cours dans {{name}}",
+    "showSubagents": "Afficher les sous-agents de {{name}}",
     "openAgent": "Ouvrir l’agent {{name}}",
     "pinnedInGroup": "Épinglé dans le groupe",
     "pinnedInProject": "Épinglé dans le projet"

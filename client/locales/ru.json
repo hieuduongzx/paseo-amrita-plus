@@ -127,6 +127,7 @@
     "showAgents_few": "Показать {{count}} работающих агента в рабочей области {{name}}",
     "showAgents_many": "Показать {{count}} работающих агентов в рабочей области {{name}}",
     "showAgents_other": "Показать {{count}} работающего агента в рабочей области {{name}}",
+    "showSubagents": "Показать субагентов в {{name}}",
     "openAgent": "Открыть агента {{name}}",
     "pinnedInGroup": "Закреплено в группе",
     "pinnedInProject": "Закреплено в проекте"

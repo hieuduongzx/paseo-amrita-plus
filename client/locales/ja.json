@@ -121,6 +121,7 @@
     "expandAll": "すべてのセクションを展開",
     "showAgents_one": "{{name}} で実行中のエージェント{{count}}件を表示",
     "showAgents_other": "{{name}} で実行中のエージェント{{count}}件を表示",
+    "showSubagents": "{{name}} のサブエージェントを表示",
     "openAgent": "エージェント {{name}} を開く",
     "pinnedInGroup": "グループ内でピン留め済み",
     "pinnedInProject": "プロジェクト内でピン留め済み"

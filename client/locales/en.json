@@ -121,6 +121,7 @@
     "expandAll": "Expand all sections",
     "showAgents_one": "Show {{count}} running agent in {{name}}",
     "showAgents_other": "Show {{count}} running agents in {{name}}",
+    "showSubagents": "Show sub-agents in {{name}}",
     "openAgent": "Open agent {{name}}",
     "pinnedInGroup": "Pinned in group",
     "pinnedInProject": "Pinned in project"

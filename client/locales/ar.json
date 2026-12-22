@@ -133,6 +133,7 @@
     "showAgents_few": "عرض {{count}} وكلاء قيد التشغيل في مساحة العمل {{name}}",
     "showAgents_many": "عرض {{count}} وكيلًا قيد التشغيل في مساحة العمل {{name}}",
     "showAgents_other": "عرض {{count}} وكيل قيد التشغيل في مساحة العمل {{name}}",
+    "showSubagents": "إظهار الوكلاء الفرعيين في {{name}}",
     "openAgent": "فتح الوكيل {{name}}",
     "pinnedInGroup": "مثبّت في المجموعة",
     "pinnedInProject": "مثبّت في المشروع"

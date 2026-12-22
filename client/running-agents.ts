@@ -23,3 +23,18 @@ export function useRunningAgentCount(reference: WorkspaceRef, enabled: boolean):
   );
   return useAgents({ hosts, where }).length;
 }
+
+/** Sub-agents in a workspace, finished ones included, until they are archived. Background helpers are left out. */
+export function useSubagentCount(reference: WorkspaceRef, enabled: boolean, runningOnly = false): number {
+  const hosts = useMemo(() => [reference.hostId], [reference.hostId]);
+  const where = useMemo(
+    () =>
+      enabled
+        ? (agent: PluginAgentSnapshot) =>
+            agent.workspace.key === reference.key && !agent.background && agent.parentAgentId !== null &&
+            (!runningOnly || isRunning(agent))
+        : () => false,
+    [enabled, reference.key, runningOnly],
+  );
+  return useAgents({ hosts, where }).length;
+}

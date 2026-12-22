@@ -1,8 +1,9 @@
-import type { PluginAgentSnapshot, PluginTheme } from "@getpaseo/plugin";
+import type { PluginAgentSnapshot, PluginTheme, WorkspaceIndicator } from "@getpaseo/plugin";
 import type { AgentRef, PluginSidebarViewProps, WorkspaceRef } from "@getpaseo/plugin/client";
 import { useAgent, useAgents, usePaseo } from "@getpaseo/plugin/client";
 import { memo, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Pressable, Text, View } from "react-native";
+import { type AgentTree, buildAgentTree } from "../shared/agent-tree";
 import type { DensityMetrics } from "../shared/display-settings";
 import { useT } from "./i18n";
 import { StatusIndicator } from "./status-indicator";
@@ -12,7 +13,7 @@ type AgentFilter = (agent: PluginAgentSnapshot) => boolean;
 
 /**
  * Workspaces whose agent list is open. In memory only, so a reload starts with every list closed. A list
- * stays open while nothing runs, so it shows again when the next agent starts.
+ * stays open while it has nothing to show, so it shows again when the next agent starts.
  */
 const openLists = new Set<string>();
 const listeners = new Set<() => void>();
@@ -48,12 +49,24 @@ function isRunning(agent: PluginAgentSnapshot): boolean {
   return agent.status === "running" || agent.status === "initializing";
 }
 
+/** Never an agent id. */
+const NO_PARENT = "none";
+const byParent = (agent: PluginAgentSnapshot) => agent.parentAgentId ?? NO_PARENT;
+
+/** The agent's state as a row dot; a finished agent reads as "attention" until it is opened. */
+function indicatorOf(agent: PluginAgentSnapshot): WorkspaceIndicator {
+  if (agent.requiresAttention && agent.attentionReason === "permission") return "needs_input";
+  if (isRunning(agent)) return "running";
+  if (agent.status === "error" || (agent.requiresAttention && agent.attentionReason === "error")) return "failed";
+  return agent.requiresAttention ? "attention" : "done";
+}
+
 function selectItem(agent: PluginAgentSnapshot) {
   return {
     id: agent.id,
     title: agent.title,
     provider: agent.provider,
-    needsInput: agent.requiresAttention && agent.attentionReason === "permission",
+    indicator: indicatorOf(agent),
   };
 }
 
@@ -65,19 +78,24 @@ function sameItem(left: ReturnType<typeof selectItem> | null, right: ReturnType<
       left.id === right.id &&
       left.title === right.title &&
       left.provider === right.provider &&
-      left.needsInput === right.needsInput)
+      left.indicator === right.indicator)
   );
 }
 
 /**
  * Whether the agent waits on a permission request. Such an agent stays running and its snapshot does not
  * carry the pending requests, so this fetches them from the host, again each time the snapshot changes.
+ * Agents that are not running are never asked about.
  */
-function useWaitsForPermission(reference: AgentRef): boolean {
+function useWaitsForPermission(reference: AgentRef, running: boolean): boolean {
   const paseo = usePaseo();
   const updatedAt = useAgent(reference, (agent) => agent.updatedAt);
   const [waits, setWaits] = useState(false);
   useEffect(() => {
+    if (!running) {
+      setWaits(false);
+      return;
+    }
     let stale = false;
     void (async () => {
       // Resolving the agent throws while its host is offline; the last known state stays.
@@ -90,14 +108,13 @@ function useWaitsForPermission(reference: AgentRef): boolean {
       stale = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paseo, reference.key, updatedAt]);
+  }, [paseo, reference.key, updatedAt, running]);
   return waits;
 }
 
 /**
- * The running agents of a workspace, under its row: the same agents the chip counts, newest first, with
- * sub-agents nested under their parent. A sub-agent whose parent is not listed (finished, or in another
- * workspace) moves to the top level.
+ * A workspace's agents under its row: sub-agents (finished ones stay until archived) under their parent, and
+ * running agents, newest first. See `buildAgentTree` for what is listed where.
  */
 export function WorkspaceAgentList({
   reference,
@@ -117,17 +134,20 @@ export function WorkspaceAgentList({
 }) {
   const hosts = useMemo(() => [reference.hostId], [reference.hostId]);
   const inWorkspace = useMemo<AgentFilter>(
-    () => (agent) => agent.workspace.key === reference.key && !agent.background && isRunning(agent),
+    () => (agent) => agent.workspace.key === reference.key && !agent.background,
     [reference.key],
   );
-  const ids = useAgents({ hosts, where: inWorkspace })
-    .map((agent) => agent.id)
-    .join(",");
-  const isTop = useMemo<AgentFilter>(() => {
-    const present = new Set(ids.split(","));
-    return (agent) => inWorkspace(agent) && (agent.parentAgentId === null || !present.has(agent.parentAgentId));
-  }, [ids, inWorkspace]);
-  const top = useAgents({ hosts, where: isTop, orderBy: NEWEST_FIRST });
+  const runningHere = useMemo<AgentFilter>(() => (agent) => inWorkspace(agent) && isRunning(agent), [inWorkspace]);
+  const groups = useAgents({ hosts, where: inWorkspace, orderBy: NEWEST_FIRST, groupBy: byParent });
+  const running = useAgents({ hosts, where: runningHere });
+  const { top, childrenOf } = useMemo(
+    () =>
+      buildAgentTree(
+        groups.map((group) => ({ parentId: group.key === NO_PARENT ? null : String(group.key), items: group.items })),
+        new Set(running.map((agent) => agent.key)),
+      ),
+    [groups, running],
+  );
   return (
     <View style={{ paddingBottom: 4 }}>
       {top.map((agent) => (
@@ -135,8 +155,7 @@ export function WorkspaceAgentList({
           key={agent.key}
           reference={agent}
           depth={0}
-          hosts={hosts}
-          inWorkspace={inWorkspace}
+          childrenOf={childrenOf}
           navigation={navigation}
           activeAgentKey={activeAgentKey}
           theme={theme}
@@ -151,8 +170,7 @@ export function WorkspaceAgentList({
 const AgentItem = memo(function AgentItem({
   reference,
   depth,
-  hosts,
-  inWorkspace,
+  childrenOf,
   navigation,
   activeAgentKey,
   theme,
@@ -161,8 +179,7 @@ const AgentItem = memo(function AgentItem({
 }: {
   reference: AgentRef;
   depth: number;
-  hosts: readonly string[];
-  inWorkspace: AgentFilter;
+  childrenOf: AgentTree<AgentRef>["childrenOf"];
   navigation: Navigation;
   activeAgentKey: string | null;
   theme: PluginTheme;
@@ -171,13 +188,8 @@ const AgentItem = memo(function AgentItem({
 }) {
   const t = useT();
   const agent = useAgent(reference, selectItem, sameItem);
-  const waitsForPermission = useWaitsForPermission(reference);
-  const agentId = agent?.id ?? null;
-  const isChild = useMemo<AgentFilter>(
-    () => (item) => agentId !== null && inWorkspace(item) && item.parentAgentId === agentId,
-    [agentId, inWorkspace],
-  );
-  const children = useAgents({ hosts, where: isChild, orderBy: NEWEST_FIRST });
+  const waitsForPermission = useWaitsForPermission(reference, agent?.indicator === "running");
+  const children = childrenOf.get(reference.id) ?? [];
   if (!agent) return null;
   const title = agent.title ?? t("row.untitledAgent");
   const lineHeight = metrics.secondaryLineHeight + 6;
@@ -219,13 +231,13 @@ const AgentItem = memo(function AgentItem({
             }}
           />
         ) : null}
-        <StatusIndicator indicator={agent.needsInput || waitsForPermission ? "needs_input" : "running"} kind="local_checkout" theme={theme} height={lineHeight} />
+        <StatusIndicator indicator={waitsForPermission ? "needs_input" : agent.indicator} kind="local_checkout" theme={theme} height={lineHeight} />
         <Text
           numberOfLines={1}
           style={{
             flex: 1,
             minWidth: 0,
-            color: theme.colors.foreground,
+            color: agent.indicator === "done" && !isActive ? theme.colors.foregroundMuted : theme.colors.foreground,
             fontSize: metrics.secondaryFontSize,
             lineHeight: metrics.secondaryLineHeight,
             fontWeight: isActive ? "600" : "400",
@@ -242,8 +254,7 @@ const AgentItem = memo(function AgentItem({
           key={child.key}
           reference={child}
           depth={depth + 1}
-          hosts={hosts}
-          inWorkspace={inWorkspace}
+          childrenOf={childrenOf}
           navigation={navigation}
           activeAgentKey={activeAgentKey}
           theme={theme}
