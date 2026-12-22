@@ -25,8 +25,8 @@ Requires Paseo 0.16.0 or later on the daemon and the app.
 2. Install Amrita+:
 
    ```bash
-   git clone https://github.com/hieuduongzx/paseo-sidebar-plus.git
-   paseo plugin install /absolute/path/to/paseo-sidebar-plus
+   git clone https://github.com/hieuduongzx/paseo-amrita-plus.git
+   paseo plugin install /absolute/path/to/paseo-amrita-plus
    ```
 
 3. Choose **Amrita+** in **Settings > Sidebar**.

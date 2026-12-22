@@ -13,9 +13,9 @@
     "finly (Sidebar+, the original plugin)"
   ],
   "license": "MIT",
-  "repository": "github:hieuduongzx/paseo-sidebar-plus",
-  "homepage": "https://github.com/hieuduongzx/paseo-sidebar-plus#readme",
-  "bugs": "https://github.com/hieuduongzx/paseo-sidebar-plus/issues",
+  "repository": "github:hieuduongzx/paseo-amrita-plus",
+  "homepage": "https://github.com/hieuduongzx/paseo-amrita-plus#readme",
+  "bugs": "https://github.com/hieuduongzx/paseo-amrita-plus/issues",
   "private": true,
   "files": [
     "paseo-plugin.json",
