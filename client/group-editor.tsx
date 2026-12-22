@@ -568,67 +568,71 @@ export function GroupHeader({
   const color = groupColorValue(group.color, theme);
   const showActions = SHOW_ACTIONS_ALWAYS || hovered || buttonHovered;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t(collapsed ? "a11y.expandGroup" : "a11y.collapseGroup", { name: group.name })}
-      accessibilityState={{ expanded: !collapsed }}
-      onHoverIn={() => setHovered(true)}
-      onHoverOut={() => setHovered(false)}
-      onPress={onToggle}
-      {...pressProps}
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        paddingLeft: LIST_INSET,
-        paddingRight: 8,
-        paddingTop: tight ? 4 : 16,
-        paddingBottom: 4,
-      }}
-    >
-      <Icon name={collapsed ? "ChevronRight" : "ChevronDown"} color={theme.colors.foregroundMuted} size={fontSize} />
-      {group.icon ? (
-        <GroupIconView icon={group.icon} color={color} size={fontSize + 1} />
-      ) : group.color ? (
-        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
-      ) : null}
-      <Text
-        numberOfLines={1}
-        style={{
-          flex: 1,
-          minWidth: 0,
-          // The group color tints the name too; no color keeps the default text color.
-          color: group.color ? color : theme.colors.foreground,
-          fontSize,
-          lineHeight,
-          fontWeight: "600",
-        }}
-      >
-        {group.name}
-      </Text>
-      {collapsed ? <UrgentDot indicator={status} theme={theme} /> : null}
-      {/* 2px before ⋯, as between the view header buttons: the count centers under the new group button. */}
-      <CountColumn count={count} theme={theme} marginRight={2 - 6} />
+    <View style={{ paddingTop: tight ? 2 : 12, paddingHorizontal: 4 }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t("a11y.groupActions", { name: group.name })}
-        onHoverIn={() => setButtonHovered(true)}
-        onHoverOut={() => setButtonHovered(false)}
-        onPress={onMenu}
+        accessibilityLabel={t(collapsed ? "a11y.expandGroup" : "a11y.collapseGroup", { name: group.name })}
+        accessibilityState={{ expanded: !collapsed }}
+        onHoverIn={() => setHovered(true)}
+        onHoverOut={() => setHovered(false)}
+        onPress={onToggle}
+        {...pressProps}
         style={({ pressed }) => ({
-          // Same size and right edge as the view header buttons, so the ⋯ lines up under them.
-          width: 28,
-          height: 28,
-          marginVertical: -3,
-          borderRadius: 6,
+          flexDirection: "row",
           alignItems: "center",
-          justifyContent: "center",
-          opacity: showActions ? 1 : 0,
-          backgroundColor: pressed || buttonHovered ? theme.colors.surface2 : "transparent",
+          gap: 6,
+          borderRadius: 6,
+          paddingLeft: LIST_INSET - 4,
+          paddingRight: 4,
+          paddingVertical: 4,
+          backgroundColor: pressed ? theme.colors.surface2 : hovered ? theme.colors.surface1 : "transparent",
+          opacity: pressed ? 0.8 : 1,
         })}
       >
-        <Icon name="Ellipsis" color={theme.colors.foregroundMuted} size={14} />
+        <Icon name={collapsed ? "ChevronRight" : "ChevronDown"} color={theme.colors.foregroundMuted} size={fontSize} />
+        {group.icon ? (
+          <GroupIconView icon={group.icon} color={color} size={fontSize + 1} />
+        ) : group.color ? (
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
+        ) : null}
+        <Text
+          numberOfLines={1}
+          style={{
+            flex: 1,
+            minWidth: 0,
+            // The group color tints the name too; no color keeps the default text color.
+            color: group.color ? color : theme.colors.foreground,
+            fontSize,
+            lineHeight,
+            fontWeight: "600",
+          }}
+        >
+          {group.name}
+        </Text>
+        {collapsed ? <UrgentDot indicator={status} theme={theme} /> : null}
+        {/* 2px before ⋯, as between the view header buttons: the count centers under the new group button. */}
+        <CountColumn count={count} theme={theme} marginRight={2 - 6} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("a11y.groupActions", { name: group.name })}
+          onHoverIn={() => setButtonHovered(true)}
+          onHoverOut={() => setButtonHovered(false)}
+          onPress={onMenu}
+          style={({ pressed }) => ({
+            // Same size and right edge as the view header buttons, so the ⋯ lines up under them.
+            width: 28,
+            height: 28,
+            marginVertical: -3,
+            borderRadius: 6,
+            alignItems: "center",
+            justifyContent: "center",
+            opacity: showActions ? 1 : 0,
+            backgroundColor: pressed || buttonHovered ? theme.colors.surface2 : "transparent",
+          })}
+        >
+          <Icon name="Ellipsis" color={theme.colors.foregroundMuted} size={14} />
+        </Pressable>
       </Pressable>
-    </Pressable>
+    </View>
   );
 }

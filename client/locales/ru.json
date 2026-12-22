@@ -125,7 +125,9 @@
     "showAgents_few": "Показать {{count}} работающих агента в рабочей области {{name}}",
     "showAgents_many": "Показать {{count}} работающих агентов в рабочей области {{name}}",
     "showAgents_other": "Показать {{count}} работающего агента в рабочей области {{name}}",
-    "openAgent": "Открыть агента {{name}}"
+    "openAgent": "Открыть агента {{name}}",
+    "pinnedInGroup": "Закреплено в группе",
+    "pinnedInProject": "Закреплено в проекте"
   },
   "pinned": {
     "title": "Закреплённые",
@@ -135,17 +137,23 @@
     "title": "Нет подходящих областей",
     "hint": "Измените или сбросьте фильтры боковой панели, чтобы увидеть рабочие области.",
     "clear": "Сбросить фильтры",
-    "group": "Пока нет проектов"
+    "group": "Пока нет проектов",
+    "projectGroup": "Пока нет областей"
   },
   "workspaceMenu": {
     "fallbackTitle": "Рабочая область",
     "renameTitle": "Переименовать область",
+    "moveToGroupTitle": "Переместить в группу",
     "archiveTitle": "Архивировать область",
     "copyBranch": "Копировать имя ветки",
     "copiedBranch": "Имя ветки скопировано",
     "rename": "Переименовать",
-    "pin": "Закрепить",
-    "unpin": "Открепить",
+    "pinInGroup": "Закрепить в {{name}}",
+    "unpinFromGroup": "Открепить из {{name}}",
+    "pinInProject": "Закрепить в проекте",
+    "unpinFromProject": "Открепить из проекта",
+    "pinGlobally": "Закрепить глобально",
+    "unpinGlobally": "Открепить глобально",
     "labels": "Метки",
     "archive": "Архивировать",
     "archiveEllipsis": "Архивировать…",
@@ -169,10 +177,12 @@
     "deleteSubgroupTitle": "Удалить подгруппу",
     "deleteGroupConfirm": "Удалить {{name}}? Её проекты останутся без группы. Рабочие области не затрагиваются.",
     "deleteGroupWithSubgroupsConfirm": "Удалить {{name}}? Её подгруппы станут группами верхнего уровня, а её проекты останутся без группы. Рабочие области не затрагиваются.",
-    "deleteSubgroupConfirm": "Удалить {{name}}? Её проекты перейдут в {{parent}}. Рабочие области не затрагиваются."
+    "deleteSubgroupConfirm": "Удалить {{name}}? Её проекты перейдут в {{parent}}. Рабочие области не затрагиваются.",
+    "deleteProjectGroupConfirm": "Удалить {{name}}? Рабочие области останутся в проекте."
   },
   "projectMenu": {
     "fallbackTitle": "Проект",
+    "newGroup": "Новая группа…",
     "editProject": "Изменить проект…",
     "editTitle": "Изменить {{name}}",
     "archiveWorkspaces": "Архивировать рабочие пространства…"
@@ -188,6 +198,8 @@
     "newSubgroup": "Новая подгруппа",
     "editGroup": "Изменить группу",
     "editSubgroup": "Изменить подгруппу",
+    "newProjectGroup": "Новая группа проекта",
+    "editProjectGroup": "Изменить группу проекта",
     "name": "Название",
     "groupName": "Название группы",
     "color": "Цвет",

@@ -20,6 +20,7 @@ export interface CollapseControls {
 export interface CollapseTargets {
   groups?: readonly string[];
   projects?: readonly string[];
+  workspaceGroups?: readonly string[];
   sections?: readonly string[];
   pinned?: boolean;
 }
@@ -35,7 +36,12 @@ export function useCollapse() {
   const values = state.status === "ready" ? state.values : EMPTY_COLLAPSE;
   const collapsedByDefault = values.collapsedByDefault;
   const flags = useMemo(
-    () => ({ groups: new Set(values.groups), projects: new Set(values.projects), sections: new Set(values.sections) }),
+    () => ({
+      groups: new Set(values.groups),
+      projects: new Set(values.projects),
+      workspaceGroups: new Set(values.workspaceGroups),
+      sections: new Set(values.sections),
+    }),
     [values],
   );
   const isCollapsed = useCallback(
@@ -84,6 +90,7 @@ export function useCollapse() {
           ...state.values,
           groups: merged("groups"),
           projects: merged("projects"),
+          workspaceGroups: merged("workspaceGroups"),
           sections: merged("sections"),
           pinned: targets.pinned ? value !== collapsedByDefault : state.values.pinned,
         },
@@ -107,6 +114,7 @@ export function useCollapse() {
           ...state.values,
           groups: keep("groups"),
           projects: keep("projects"),
+          workspaceGroups: keep("workspaceGroups"),
           sections: keep("sections"),
           pinned: targets.pinned ? expandedFlag : state.values.pinned,
         },
@@ -120,7 +128,7 @@ export function useCollapse() {
     (value: boolean): Promise<boolean> => {
       if (state.status !== "ready") return Promise.resolve(false);
       return state.save(
-        { groups: [], projects: [], sections: [], pinned: false, collapsedByDefault: value },
+        { groups: [], projects: [], workspaceGroups: [], sections: [], pinned: false, collapsedByDefault: value },
         state.revision,
       );
     },
@@ -144,6 +152,7 @@ interface TemporaryCollapse {
   narrowed: boolean;
   groups: ReadonlySet<string>;
   projects: ReadonlySet<string>;
+  workspaceGroups: ReadonlySet<string>;
   sections: ReadonlySet<string>;
   pinned: boolean;
 }
@@ -151,6 +160,7 @@ const freshTemporary = (narrowed: boolean): TemporaryCollapse => ({
   narrowed,
   groups: new Set(),
   projects: new Set(),
+  workspaceGroups: new Set(),
   sections: new Set(),
   pinned: false,
 });
@@ -189,6 +199,7 @@ export function useViewCollapse(collapse: CollapseControls, narrowed: boolean): 
           ...state,
           groups: withIds(state.groups, targets.groups ?? [], value),
           projects: withIds(state.projects, targets.projects ?? [], value),
+          workspaceGroups: withIds(state.workspaceGroups, targets.workspaceGroups ?? [], value),
           sections: withIds(state.sections, targets.sections ?? [], value),
           pinned: targets.pinned ? value : state.pinned,
         })),
@@ -197,6 +208,7 @@ export function useViewCollapse(collapse: CollapseControls, narrowed: boolean): 
           ...state,
           groups: withIds(state.groups, targets.groups ?? [], false),
           projects: withIds(state.projects, targets.projects ?? [], false),
+          workspaceGroups: withIds(state.workspaceGroups, targets.workspaceGroups ?? [], false),
           sections: withIds(state.sections, targets.sections ?? [], false),
           pinned: targets.pinned ? false : state.pinned,
         })),

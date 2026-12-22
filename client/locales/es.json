@@ -119,7 +119,9 @@
     "expandAll": "Expandir todas las secciones",
     "showAgents_one": "Mostrar {{count}} agente en ejecución en {{name}}",
     "showAgents_other": "Mostrar {{count}} agentes en ejecución en {{name}}",
-    "openAgent": "Abrir agente {{name}}"
+    "openAgent": "Abrir agente {{name}}",
+    "pinnedInGroup": "Fijado en el grupo",
+    "pinnedInProject": "Fijado en el proyecto"
   },
   "pinned": {
     "title": "Fijados",
@@ -129,17 +131,23 @@
     "title": "Ningún espacio coincide",
     "hint": "Cambia o borra los filtros de la barra lateral para ver espacios.",
     "clear": "Borrar filtros",
-    "group": "Aún no hay proyectos"
+    "group": "Aún no hay proyectos",
+    "projectGroup": "Aún no hay espacios"
   },
   "workspaceMenu": {
     "fallbackTitle": "Espacio de trabajo",
     "renameTitle": "Renombrar espacio",
+    "moveToGroupTitle": "Mover al grupo",
     "archiveTitle": "Archivar espacio",
     "copyBranch": "Copiar nombre de rama",
     "copiedBranch": "Nombre de rama copiado",
     "rename": "Renombrar",
-    "pin": "Fijar",
-    "unpin": "Desfijar",
+    "pinInGroup": "Fijar en {{name}}",
+    "unpinFromGroup": "Desfijar de {{name}}",
+    "pinInProject": "Fijar en el proyecto",
+    "unpinFromProject": "Desfijar del proyecto",
+    "pinGlobally": "Fijar globalmente",
+    "unpinGlobally": "Desfijar globalmente",
     "labels": "Etiquetas",
     "archive": "Archivar",
     "archiveEllipsis": "Archivar…",
@@ -163,10 +171,12 @@
     "deleteSubgroupTitle": "Eliminar subgrupo",
     "deleteGroupConfirm": "¿Eliminar {{name}}? Sus proyectos quedan sin grupo. Los espacios de trabajo no se ven afectados.",
     "deleteGroupWithSubgroupsConfirm": "¿Eliminar {{name}}? Sus subgrupos pasan a ser grupos principales y sus propios proyectos quedan sin grupo. Los espacios de trabajo no se ven afectados.",
-    "deleteSubgroupConfirm": "¿Eliminar {{name}}? Sus proyectos pasan a {{parent}}. Los espacios de trabajo no se ven afectados."
+    "deleteSubgroupConfirm": "¿Eliminar {{name}}? Sus proyectos pasan a {{parent}}. Los espacios de trabajo no se ven afectados.",
+    "deleteProjectGroupConfirm": "¿Eliminar {{name}}? Sus espacios permanecen en el proyecto."
   },
   "projectMenu": {
     "fallbackTitle": "Proyecto",
+    "newGroup": "Nuevo grupo…",
     "editProject": "Editar proyecto…",
     "editTitle": "Editar {{name}}",
     "archiveWorkspaces": "Archivar espacios de trabajo…"
@@ -182,6 +192,8 @@
     "newSubgroup": "Nuevo subgrupo",
     "editGroup": "Editar grupo",
     "editSubgroup": "Editar subgrupo",
+    "newProjectGroup": "Nuevo grupo del proyecto",
+    "editProjectGroup": "Editar grupo del proyecto",
     "name": "Nombre",
     "groupName": "Nombre del grupo",
     "color": "Color",

@@ -4,10 +4,15 @@ import { usePaseo, useWorkspace, useWorkspaces } from "@getpaseo/plugin/client";
 import { Icon, Modal, TextInput, copyText, useToast } from "@getpaseo/plugin/client/ui";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Button } from "./group-editor";
+import { groupOfProject } from "../shared/groups";
+import { workspaceGroupOf, workspaceGroupsOfProject } from "../shared/workspace-groups";
+import { Button, GroupIconView, groupColorValue } from "./group-editor";
+import { useGroupPins } from "./group-pins";
+import { useGroups } from "./groups";
 import { useT } from "./i18n";
+import { useWorkspaceGroups } from "./workspace-groups";
 
-type Page = "menu" | "rename" | "labels" | "archive";
+type Page = "menu" | "rename" | "group" | "labels" | "archive";
 
 interface MenuTarget {
   title: string;
@@ -15,6 +20,7 @@ interface MenuTarget {
   directory: string;
   branch: string | null;
   hostId: string;
+  projectKey: string;
   pinned: boolean;
   labels: readonly string[];
 }
@@ -26,6 +32,7 @@ function selectTarget(workspace: PluginWorkspaceSnapshot): MenuTarget {
     directory: workspace.directory,
     branch: workspace.branch,
     hostId: workspace.hostId,
+    projectKey: workspace.project.key,
     pinned: workspace.pinnedAt !== null,
     labels: workspace.labels,
   };
@@ -40,6 +47,7 @@ function sameTarget(left: MenuTarget | null, right: MenuTarget | null): boolean 
     left.directory === right.directory &&
     left.branch === right.branch &&
     left.hostId === right.hostId &&
+    left.projectKey === right.projectKey &&
     left.pinned === right.pinned &&
     left.labels.join("\n") === right.labels.join("\n")
   );
@@ -149,18 +157,37 @@ const inputStyle = (theme: PluginTheme) => ({
  */
 export function WorkspaceActionsModal({
   reference,
+  onNewWorkspaceGroup,
   onClose,
   theme,
 }: {
   reference: WorkspaceRef | null;
+  /** Creates a new workspace group inside `projectKey` and moves `workspaceKey` into it. */
+  onNewWorkspaceGroup(projectKey: string, workspaceKey: string): void;
   onClose(): void;
   theme: PluginTheme;
 }) {
   const t = useT();
   const paseo = usePaseo();
   const toast = useToast();
+  const { groups: groupsDoc } = useGroups();
+  const { state: workspaceGroupsState, doc: workspaceGroupsDoc, moveWorkspace } = useWorkspaceGroups();
+  const {
+    ready: localPinsReady,
+    isGroupPinned,
+    isProjectPinned,
+    isAnyLocalPinned,
+    setLocalPinScope,
+  } = useGroupPins();
   // A hook needs a ref every render; the snapshot of an unknown ref is null.
   const target = useWorkspace(reference ?? "", selectTarget, sameTarget);
+  const group = target ? groupOfProject(groupsDoc, target.projectKey) : null;
+  const projectWorkspaceGroups = target ? workspaceGroupsOfProject(workspaceGroupsDoc, target.projectKey) : [];
+  const currentWorkspaceGroup =
+    reference && target ? workspaceGroupOf(workspaceGroupsDoc, target.projectKey, reference.key) : null;
+  const groupPinned = reference !== null && target !== null && !target.pinned && group !== null && isGroupPinned(reference.key);
+  const projectPinned =
+    reference !== null && target !== null && !target.pinned && !groupPinned && isProjectPinned(reference.key);
   const [page, setPage] = useState<Page>("menu");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -244,17 +271,19 @@ export function WorkspaceActionsModal({
   const title =
     page === "rename"
       ? t("workspaceMenu.renameTitle")
-      : page === "labels"
-        ? t("workspaceMenu.labels")
-        : page === "archive"
-          ? t("workspaceMenu.archiveTitle")
-          : (target?.title ?? t("workspaceMenu.fallbackTitle"));
+      : page === "group"
+        ? t("workspaceMenu.moveToGroupTitle")
+        : page === "labels"
+          ? t("workspaceMenu.labels")
+          : page === "archive"
+            ? t("workspaceMenu.archiveTitle")
+            : (target?.title ?? t("workspaceMenu.fallbackTitle"));
 
   return (
     <Modal
       title={title}
       icon={
-        page === "labels" ? (
+        page === "labels" || page === "group" ? (
           <BackButton onPress={() => goTo("menu")} theme={theme} />
         ) : undefined
       }
@@ -293,10 +322,95 @@ export function WorkspaceActionsModal({
               theme={theme}
             />
             <MenuItem
-              label={target.pinned ? t("workspaceMenu.unpin") : t("workspaceMenu.pin")}
+              label={projectPinned ? t("workspaceMenu.unpinFromProject") : t("workspaceMenu.pinInProject")}
+              icon={projectPinned ? "PinOff" : "Pin"}
+              trailing={<Icon name="Folder" color={theme.colors.foregroundMuted} size={13} />}
+              disabled={busy || !localPinsReady}
+              onPress={() =>
+                void run(async () => {
+                  if (projectPinned) {
+                    await setLocalPinScope(reference!.key, "none");
+                    return;
+                  }
+                  const ok = await setLocalPinScope(reference!.key, "project");
+                  if (ok && target.pinned) await handle().setPinned(false);
+                }, true)
+              }
+              theme={theme}
+            />
+            {group ? (
+              <MenuItem
+                label={
+                  groupPinned
+                    ? t("workspaceMenu.unpinFromGroup", { name: group.name })
+                    : t("workspaceMenu.pinInGroup", { name: group.name })
+                }
+                icon={groupPinned ? "PinOff" : "Pin"}
+                iconColor={group.color ? groupColorValue(group.color, theme) : undefined}
+                trailing={
+                  group.icon ? (
+                    <GroupIconView icon={group.icon} color={groupColorValue(group.color, theme)} size={13} />
+                  ) : group.color ? (
+                    <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: groupColorValue(group.color, theme) }} />
+                  ) : (
+                    <Icon name="Folders" color={theme.colors.foregroundMuted} size={13} />
+                  )
+                }
+                disabled={busy || !localPinsReady}
+                onPress={() =>
+                  void run(async () => {
+                    if (groupPinned) {
+                      await setLocalPinScope(reference!.key, "none");
+                      return;
+                    }
+                    const ok = await setLocalPinScope(reference!.key, "group");
+                    if (ok && target.pinned) await handle().setPinned(false);
+                  }, true)
+                }
+                theme={theme}
+              />
+            ) : null}
+            <MenuItem
+              label={target.pinned ? t("workspaceMenu.unpinGlobally") : t("workspaceMenu.pinGlobally")}
               icon={target.pinned ? "PinOff" : "Pin"}
+              trailing={<Icon name="Globe" color={theme.colors.foregroundMuted} size={13} />}
               disabled={busy}
-              onPress={() => void run(() => handle().setPinned(!target.pinned), true)}
+              onPress={() =>
+                void run(async () => {
+                  if (target.pinned) {
+                    await handle().setPinned(false);
+                    return;
+                  }
+                  await handle().setPinned(true);
+                  if (isAnyLocalPinned(reference!.key)) await setLocalPinScope(reference!.key, "none");
+                }, true)
+              }
+              theme={theme}
+            />
+            <MenuItem
+              label={t("common.moveToGroup")}
+              icon="FolderInput"
+              disabled={busy || workspaceGroupsState.status !== "ready"}
+              onPress={() => goTo("group")}
+              trailing={
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "45%" }}>
+                  {currentWorkspaceGroup ? (
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        flexShrink: 1,
+                        color: currentWorkspaceGroup.color
+                          ? groupColorValue(currentWorkspaceGroup.color, theme)
+                          : theme.colors.foregroundMuted,
+                        fontSize: 12,
+                      }}
+                    >
+                      {currentWorkspaceGroup.name}
+                    </Text>
+                  ) : null}
+                  <Icon name="ChevronRight" color={theme.colors.foregroundMuted} size={14} />
+                </View>
+              }
               theme={theme}
             />
             <MenuItem
@@ -333,6 +447,70 @@ export function WorkspaceActionsModal({
               <Button label={t("common.save")} tone="primary" disabled={busy} onPress={saveTitle} theme={theme} />
             </View>
           </View>
+        ) : null}
+
+        {target && reference && page === "group" ? (
+          <>
+            {projectWorkspaceGroups.map((entry) => {
+              const selected = currentWorkspaceGroup?.id === entry.id;
+              const entryColor = groupColorValue(entry.color, theme);
+              return (
+                <MenuItem
+                  key={entry.id}
+                  label={entry.name}
+                  icon={null}
+                  disabled={busy}
+                  onPress={() => {
+                    if (selected) {
+                      onClose();
+                      return;
+                    }
+                    void run(() => moveWorkspace(reference.key, entry.id), true);
+                  }}
+                  trailing={
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                      {entry.icon ? (
+                        <GroupIconView icon={entry.icon} color={entryColor} size={13} />
+                      ) : entry.color ? (
+                        <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: entryColor }} />
+                      ) : (
+                        <Icon name="Folder" color={theme.colors.foregroundMuted} size={13} />
+                      )}
+                      {selected ? <Icon name="Check" color={theme.colors.foreground} size={14} /> : null}
+                    </View>
+                  }
+                  theme={theme}
+                />
+              );
+            })}
+            {projectWorkspaceGroups.length > 0 ? (
+              <View style={{ height: 1, backgroundColor: theme.colors.border, marginVertical: 6 }} />
+            ) : null}
+            <MenuItem
+              label={t("common.ungrouped")}
+              icon="FolderMinus"
+              disabled={busy}
+              onPress={() => {
+                if (!currentWorkspaceGroup) {
+                  onClose();
+                  return;
+                }
+                void run(() => moveWorkspace(reference.key, null), true);
+              }}
+              trailing={!currentWorkspaceGroup ? <Icon name="Check" color={theme.colors.foreground} size={14} /> : undefined}
+              theme={theme}
+            />
+            <MenuItem
+              label={t("common.newGroupEllipsis")}
+              icon="Plus"
+              disabled={busy}
+              onPress={() => {
+                onClose();
+                onNewWorkspaceGroup(target.projectKey, reference.key);
+              }}
+              theme={theme}
+            />
+          </>
         ) : null}
 
         {target && page === "labels" ? (

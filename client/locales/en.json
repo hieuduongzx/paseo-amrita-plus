@@ -119,7 +119,9 @@
     "expandAll": "Expand all sections",
     "showAgents_one": "Show {{count}} running agent in {{name}}",
     "showAgents_other": "Show {{count}} running agents in {{name}}",
-    "openAgent": "Open agent {{name}}"
+    "openAgent": "Open agent {{name}}",
+    "pinnedInGroup": "Pinned in group",
+    "pinnedInProject": "Pinned in project"
   },
   "pinned": {
     "title": "Pinned",
@@ -129,17 +131,23 @@
     "title": "No workspaces match",
     "hint": "Change or clear the sidebar filters to see workspaces.",
     "clear": "Clear filters",
-    "group": "No projects yet"
+    "group": "No projects yet",
+    "projectGroup": "No workspaces yet"
   },
   "workspaceMenu": {
     "fallbackTitle": "Workspace",
     "renameTitle": "Rename workspace",
+    "moveToGroupTitle": "Move to group",
     "archiveTitle": "Archive workspace",
     "copyBranch": "Copy branch name",
     "copiedBranch": "Copied branch name",
     "rename": "Rename",
-    "pin": "Pin",
-    "unpin": "Unpin",
+    "pinInGroup": "Pin in {{name}}",
+    "unpinFromGroup": "Unpin from {{name}}",
+    "pinInProject": "Pin in project",
+    "unpinFromProject": "Unpin from project",
+    "pinGlobally": "Pin globally",
+    "unpinGlobally": "Unpin globally",
     "labels": "Labels",
     "archive": "Archive",
     "archiveEllipsis": "Archive…",
@@ -163,10 +171,12 @@
     "deleteSubgroupTitle": "Delete subgroup",
     "deleteGroupConfirm": "Delete {{name}}? Its projects become ungrouped. Workspaces are not affected.",
     "deleteGroupWithSubgroupsConfirm": "Delete {{name}}? Its subgroups become top-level groups and its own projects become ungrouped. Workspaces are not affected.",
-    "deleteSubgroupConfirm": "Delete {{name}}? Its projects move to {{parent}}. Workspaces are not affected."
+    "deleteSubgroupConfirm": "Delete {{name}}? Its projects move to {{parent}}. Workspaces are not affected.",
+    "deleteProjectGroupConfirm": "Delete {{name}}? Its workspaces stay in the project."
   },
   "projectMenu": {
     "fallbackTitle": "Project",
+    "newGroup": "New group…",
     "editProject": "Edit project…",
     "editTitle": "Edit {{name}}",
     "archiveWorkspaces": "Archive workspaces…"
@@ -182,6 +192,8 @@
     "newSubgroup": "New subgroup",
     "editGroup": "Edit group",
     "editSubgroup": "Edit subgroup",
+    "newProjectGroup": "New project group",
+    "editProjectGroup": "Edit project group",
     "name": "Name",
     "groupName": "Group name",
     "color": "Color",

@@ -26,6 +26,7 @@ export type RowFieldValues = Partial<Record<RowField, ReactNode | null>>;
 const EMPTY_VALUES: RowFieldValues = {};
 const DOT_GAP = 8;
 const PADDING = 12;
+const ROW_INSET_X = 4;
 /** The row ⋯ button always shows, on every platform. */
 const SHOW_MENU_ALWAYS = true;
 
@@ -122,6 +123,8 @@ export const WorkspaceRow = memo(function WorkspaceRow({
   settings,
   fieldValues = EMPTY_VALUES,
   pinned = false,
+  pinBadge = null,
+  pinBadgeColor,
   indent,
   pressProps,
   onMenu,
@@ -135,8 +138,12 @@ export const WorkspaceRow = memo(function WorkspaceRow({
   settings: DisplaySettings;
   /** Extra field content (for example from richer data feeds); overrides snapshot fields. */
   fieldValues?: RowFieldValues;
-  /** In the Pinned section: no project heading above, so the row sits flush and names its project. */
+  /** In a Pinned section (global or group): no project heading above, so the row sits flush and names its project. */
   pinned?: boolean;
+  /** Inline pin indicator for rows pinned at the top of a project or status/label section. */
+  pinBadge?: "project" | "group" | null;
+  /** Optional tint color for the inline pin badge. */
+  pinBadgeColor?: string;
   /** Left padding; defaults to the indentation setting, or the row padding when pinned. */
   indent?: number;
   /** Long-press handling for the row (drag arming on touch). */
@@ -199,23 +206,49 @@ export const WorkspaceRow = memo(function WorkspaceRow({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t(archiving ? "a11y.archivingWorkspace" : "a11y.openWorkspace", { name: workspace.label })}
-      accessibilityState={{ disabled: archiving, busy: archiving }}
+      accessibilityState={{ disabled: archiving, busy: archiving, selected: active }}
       disabled={archiving}
       onPress={() => navigation.openWorkspace(reference)}
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
       {...pressProps}
-      style={{
+      style={({ pressed }) => ({
+        position: "relative",
         minHeight: metrics.rowMinHeight,
-        paddingVertical: metrics.rowPaddingVertical,
-        paddingRight: PADDING,
-        paddingLeft,
+        marginHorizontal: ROW_INSET_X,
+        marginVertical: 1,
+        borderRadius: 6,
+        borderWidth: 1,
+        borderColor: active ? theme.colors.border : "transparent",
+        paddingVertical: Math.max(0, metrics.rowPaddingVertical - 1),
+        paddingRight: PADDING - ROW_INSET_X - 1,
+        paddingLeft: Math.max(7, paddingLeft - ROW_INSET_X - 1),
         justifyContent: "center",
         gap: metrics.lineGap,
-        backgroundColor: active ? theme.colors.surface2 : "transparent",
-        opacity: archiving ? 0.6 : 1,
-      }}
+        backgroundColor: active
+          ? theme.colors.surface2
+          : pressed
+            ? theme.colors.surface2
+            : hovered
+              ? theme.colors.surface1
+              : "transparent",
+        opacity: archiving ? 0.6 : pressed ? 0.8 : 1,
+      })}
     >
+      {active ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            left: 0,
+            top: 4,
+            bottom: 4,
+            width: 3,
+            borderRadius: 2,
+            backgroundColor: theme.colors.accent,
+          }}
+        />
+      ) : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: DOT_GAP }}>
         {archiving ? (
           <View style={{ width: STATUS_SLOT_SIZE, height: metrics.primaryLineHeight, alignItems: "center", justifyContent: "center" }}>
@@ -233,10 +266,20 @@ export const WorkspaceRow = memo(function WorkspaceRow({
             color: theme.colors.foreground,
             fontSize: metrics.primaryFontSize,
             lineHeight: metrics.primaryLineHeight,
+            fontWeight: active ? "600" : "400",
           }}
         >
           {workspace.label}
         </Text>
+        {pinBadge ? (
+          <View
+            accessible
+            accessibilityLabel={t(pinBadge === "project" ? "a11y.pinnedInProject" : "a11y.pinnedInGroup")}
+            style={{ flexShrink: 0, alignItems: "center", justifyContent: "center" }}
+          >
+            <Icon name="Pin" color={pinBadgeColor ?? theme.colors.accent} size={Math.max(11, metrics.secondaryFontSize - 1)} />
+          </View>
+        ) : null}
         {listAllowed && runningAgents > 0 ? (
           <Pressable
             accessibilityRole="button"

@@ -181,23 +181,44 @@ const AgentItem = memo(function AgentItem({
   if (!agent) return null;
   const title = agent.title ?? t("row.untitledAgent");
   const lineHeight = metrics.secondaryLineHeight + 6;
+  const isActive = reference.key === activeAgentKey;
   return (
     <>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("a11y.openAgent", { name: title })}
+        accessibilityState={{ selected: isActive }}
         onPress={() => navigation.openAgent(reference)}
         style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
+          position: "relative",
           flexDirection: "row",
           alignItems: "center",
           gap: 6,
           minHeight: lineHeight,
-          paddingLeft: inset + depth * NEST_INDENT,
-          paddingRight: 12,
+          marginHorizontal: 4,
+          marginVertical: 1,
+          borderRadius: 6,
+          paddingLeft: Math.max(8, inset + depth * NEST_INDENT - 4),
+          paddingRight: 8,
           backgroundColor:
-            reference.key === activeAgentKey ? theme.colors.surface2 : pressed || hovered ? theme.colors.surface1 : "transparent",
+            isActive || pressed ? theme.colors.surface2 : hovered ? theme.colors.surface1 : "transparent",
+          opacity: pressed ? 0.8 : 1,
         })}
       >
+        {isActive ? (
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              left: 0,
+              top: 3,
+              bottom: 3,
+              width: 3,
+              borderRadius: 2,
+              backgroundColor: theme.colors.accent,
+            }}
+          />
+        ) : null}
         <StatusIndicator indicator={agent.needsInput || waitsForPermission ? "needs_input" : "running"} kind="local_checkout" theme={theme} height={lineHeight} />
         <Text
           numberOfLines={1}
@@ -207,6 +228,7 @@ const AgentItem = memo(function AgentItem({
             color: theme.colors.foreground,
             fontSize: metrics.secondaryFontSize,
             lineHeight: metrics.secondaryLineHeight,
+            fontWeight: isActive ? "600" : "400",
           }}
         >
           {title}

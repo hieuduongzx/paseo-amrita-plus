@@ -119,7 +119,9 @@
     "expandAll": "すべてのセクションを展開",
     "showAgents_one": "{{name}} で実行中のエージェント{{count}}件を表示",
     "showAgents_other": "{{name}} で実行中のエージェント{{count}}件を表示",
-    "openAgent": "エージェント {{name}} を開く"
+    "openAgent": "エージェント {{name}} を開く",
+    "pinnedInGroup": "グループ内でピン留め済み",
+    "pinnedInProject": "プロジェクト内でピン留め済み"
   },
   "pinned": {
     "title": "ピン留め",
@@ -129,17 +131,23 @@
     "title": "一致するワークスペースはありません",
     "hint": "サイドバーのフィルターを変更またはクリアすると表示されます。",
     "clear": "フィルターをクリア",
-    "group": "プロジェクトはまだありません"
+    "group": "プロジェクトはまだありません",
+    "projectGroup": "ワークスペースはまだありません"
   },
   "workspaceMenu": {
     "fallbackTitle": "ワークスペース",
     "renameTitle": "ワークスペース名を変更",
+    "moveToGroupTitle": "グループに移動",
     "archiveTitle": "ワークスペースをアーカイブ",
     "copyBranch": "ブランチ名をコピー",
     "copiedBranch": "ブランチ名をコピーしました",
     "rename": "名前を変更",
-    "pin": "ピン留め",
-    "unpin": "ピン留めを解除",
+    "pinInGroup": "{{name}} にピン留め",
+    "unpinFromGroup": "{{name}} のピン留めを解除",
+    "pinInProject": "プロジェクトにピン留め",
+    "unpinFromProject": "プロジェクトのピン留めを解除",
+    "pinGlobally": "全体にピン留め",
+    "unpinGlobally": "全体のピン留めを解除",
     "labels": "ラベル",
     "archive": "アーカイブ",
     "archiveEllipsis": "アーカイブ…",
@@ -163,10 +171,12 @@
     "deleteSubgroupTitle": "サブグループを削除",
     "deleteGroupConfirm": "{{name}} を削除しますか？プロジェクトはグループなしになります。ワークスペースには影響しません。",
     "deleteGroupWithSubgroupsConfirm": "{{name}} を削除しますか？サブグループはトップレベルのグループになり、直下のプロジェクトはグループなしになります。ワークスペースには影響しません。",
-    "deleteSubgroupConfirm": "{{name}} を削除しますか？プロジェクトは {{parent}} に移動します。ワークスペースには影響しません。"
+    "deleteSubgroupConfirm": "{{name}} を削除しますか？プロジェクトは {{parent}} に移動します。ワークスペースには影響しません。",
+    "deleteProjectGroupConfirm": "{{name}} を削除しますか？ワークスペースはプロジェクトに残ります。"
   },
   "projectMenu": {
     "fallbackTitle": "プロジェクト",
+    "newGroup": "新規グループ…",
     "editProject": "プロジェクトを編集…",
     "editTitle": "{{name}} を編集",
     "archiveWorkspaces": "ワークスペースをアーカイブ…"
@@ -182,6 +192,8 @@
     "newSubgroup": "新規サブグループ",
     "editGroup": "グループを編集",
     "editSubgroup": "サブグループを編集",
+    "newProjectGroup": "新規プロジェクトグループ",
+    "editProjectGroup": "プロジェクトグループを編集",
     "name": "名前",
     "groupName": "グループ名",
     "color": "色",

@@ -119,7 +119,9 @@
     "expandAll": "展开所有分区",
     "showAgents_one": "显示 {{name}} 中正在运行的 {{count}} 个代理",
     "showAgents_other": "显示 {{name}} 中正在运行的 {{count}} 个代理",
-    "openAgent": "打开代理 {{name}}"
+    "openAgent": "打开代理 {{name}}",
+    "pinnedInGroup": "已在分组内置顶",
+    "pinnedInProject": "已在项目内置顶"
   },
   "pinned": {
     "title": "置顶",
@@ -129,17 +131,23 @@
     "title": "没有匹配的工作区",
     "hint": "更改或清除侧边栏筛选以查看工作区。",
     "clear": "清除筛选",
-    "group": "暂无项目"
+    "group": "暂无项目",
+    "projectGroup": "暂无工作区"
   },
   "workspaceMenu": {
     "fallbackTitle": "工作区",
     "renameTitle": "重命名工作区",
+    "moveToGroupTitle": "移动到分组",
     "archiveTitle": "归档工作区",
     "copyBranch": "复制分支名",
     "copiedBranch": "已复制分支名",
     "rename": "重命名",
-    "pin": "置顶",
-    "unpin": "取消置顶",
+    "pinInGroup": "置顶到 {{name}}",
+    "unpinFromGroup": "从 {{name}} 取消置顶",
+    "pinInProject": "置顶到项目",
+    "unpinFromProject": "从项目取消置顶",
+    "pinGlobally": "全局置顶",
+    "unpinGlobally": "取消全局置顶",
     "labels": "标签",
     "archive": "归档",
     "archiveEllipsis": "归档…",
@@ -163,10 +171,12 @@
     "deleteSubgroupTitle": "删除子分组",
     "deleteGroupConfirm": "删除 {{name}}？其项目将变为未分组。工作区不受影响。",
     "deleteGroupWithSubgroupsConfirm": "删除 {{name}}？其子分组将变为顶级分组，其自身项目将变为未分组。工作区不受影响。",
-    "deleteSubgroupConfirm": "删除 {{name}}？其项目将移到 {{parent}}。工作区不受影响。"
+    "deleteSubgroupConfirm": "删除 {{name}}？其项目将移到 {{parent}}。工作区不受影响。",
+    "deleteProjectGroupConfirm": "删除 {{name}}？其中的工作区将保留在该项目中。"
   },
   "projectMenu": {
     "fallbackTitle": "项目",
+    "newGroup": "新建分组…",
     "editProject": "编辑项目…",
     "editTitle": "编辑 {{name}}",
     "archiveWorkspaces": "归档工作区…"
@@ -182,6 +192,8 @@
     "newSubgroup": "新建子分组",
     "editGroup": "编辑分组",
     "editSubgroup": "编辑子分组",
+    "newProjectGroup": "新建项目分组",
+    "editProjectGroup": "编辑项目分组",
     "name": "名称",
     "groupName": "分组名称",
     "color": "颜色",

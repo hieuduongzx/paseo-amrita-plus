@@ -4,6 +4,7 @@ import { FlatList, Icon, Modal, TextInput, useToast } from "@getpaseo/plugin/cli
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Button } from "./group-editor";
+import { useGroupPins } from "./group-pins";
 import { type MessageKey, useT } from "./i18n";
 import type { ProjectTarget } from "./move-project";
 import { selectPullRequestFields } from "./pull-request-fields";
@@ -228,6 +229,7 @@ function BulkArchiveBody({
   const toast = useToast();
   const now = useMinuteNow();
   const lookup = useDescriptorLookup();
+  const groupPins = useGroupPins();
   const [query, setQuery] = useState("");
   const [manual, setManual] = useState<Set<string> | null>(null);
   const [run, setRun] = useState<Run | null>(null);
@@ -279,7 +281,7 @@ function BulkArchiveBody({
       const indicator = indicatorOf.get(key);
       if (indicator === "running") list.push("running");
       if (indicator === "needs_input") list.push("needsInput");
-      if (pinnedKeys.has(key)) list.push("pinned");
+      if (pinnedKeys.has(key) || groupPins.isAnyLocalPinned(key)) list.push("pinned");
       if (key === activeKey) list.push("open");
       const pr = prState.get(key);
       if (pr === "open" || pr === "draft") list.push("openPr");
@@ -287,7 +289,7 @@ function BulkArchiveBody({
     }
     const eligible = [...refs.keys()].filter((key) => !reasons.has(key));
     return { refs, titles, indicatorOf, statusKeys, prState, reasons, eligible };
-  }, [workspaces, byStatus, pinned, lookup, activeKey]);
+  }, [workspaces, byStatus, pinned, groupPins.isAnyLocalPinned, lookup, activeKey]);
 
   const visible = useMemo(() => new Set(matching.map((ref) => ref.key)), [matching]);
   const idleKeys = useMemo(() => new Set(idle.map((ref) => ref.key)), [idle]);

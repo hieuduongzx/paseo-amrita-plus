@@ -35,13 +35,20 @@ export type DragItem =
   | { kind: "subgroup"; id: string; parentId: string }
   | { kind: "project"; key: string; groupId: string | null }
   | { kind: "pinned"; key: string }
-  | { kind: "workspace"; key: string; projectKey: string; groupId: string | null };
+  | { kind: "groupPinned"; key: string; groupId: string }
+  | { kind: "projectPinned"; key: string; projectKey: string; groupId: string | null }
+  | { kind: "workspaceGroup"; id: string; projectKey: string; groupId: string | null }
+  | { kind: "workspace"; key: string; projectKey: string; groupId: string | null; workspaceGroupId: string | null };
 
 /**
- * Where a drop lands: a new index for a group, subgroup, pinned workspace, workspace within its project, or
- * project within its group (or ungrouped), or a destination group or subgroup (null: ungrouped) for a project.
+ * Where a drop lands: a new index for a group, subgroup, pinned workspace, workspace group, workspace within
+ * its container, or project within its group (or ungrouped), or a destination group/subgroup (for a project)
+ * or destination workspace group (null: ungrouped inside the project, for a workspace).
  */
-export type DropTarget = { kind: "position"; index: number } | { kind: "group"; groupId: string | null };
+export type DropTarget =
+  | { kind: "position"; index: number }
+  | { kind: "group"; groupId: string | null }
+  | { kind: "workspaceGroup"; workspaceGroupId: string | null };
 
 interface Span {
   y: number;
@@ -77,13 +84,23 @@ const itemKey = (item: DragItem) =>
         ? `p:${item.key}`
         : item.kind === "pinned"
           ? `w:${item.key}`
-          : `r:${item.key}`;
+          : item.kind === "groupPinned"
+            ? `gp:${item.groupId}:${item.key}`
+            : item.kind === "projectPinned"
+              ? `pp:${item.projectKey}:${item.key}`
+              : item.kind === "workspaceGroup"
+                ? `wg:${item.id}`
+                : `r:${item.key}`;
 const sameTarget = (a: DropTarget | null, b: DropTarget | null) =>
   a === b ||
   (a !== null &&
     b !== null &&
     a.kind === b.kind &&
-    (a.kind === "position" ? a.index === (b as typeof a).index : a.groupId === (b as typeof a).groupId));
+    (a.kind === "position"
+      ? a.index === (b as typeof a).index
+      : a.kind === "group"
+        ? a.groupId === (b as typeof a).groupId
+        : a.workspaceGroupId === (b as typeof a).workspaceGroupId));
 
 /**
  * Drag state for the sidebar list. Positions come from `onLayout` (content coordinates of the ScrollView),
@@ -94,8 +111,12 @@ export function useDragController({
   subgroupIds,
   parentOf,
   pinnedKeys,
+  groupPinnedKeys,
+  projectPinnedKeys,
   projectKeys,
+  workspaceGroupIds,
   workspaceKeys,
+  manualWorkspaceOrder,
   onDrop,
 }: {
   /** Top-level group ids in display order. */
@@ -106,10 +127,18 @@ export function useDragController({
   parentOf(groupId: string): string | null;
   /** Draggable pinned workspace keys in display order. */
   pinnedKeys: string[];
+  /** Draggable group-pinned workspace keys of a group or subgroup, in display order. */
+  groupPinnedKeys(groupId: string): string[];
+  /** Draggable project-pinned workspace keys of a project, in display order. */
+  projectPinnedKeys(projectKey: string): string[];
   /** Project keys directly in a group or subgroup (null: ungrouped) in display order. */
   projectKeys(groupId: string | null): string[];
-  /** Workspace keys of a project in display order (rows outside the Pinned section). */
-  workspaceKeys(projectKey: string): string[];
+  /** Workspace group ids inside a project as rendered, in display order. */
+  workspaceGroupIds(projectKey: string): string[];
+  /** Regular (non-pinned) workspace keys of a project or one of its workspace groups, in display order. */
+  workspaceKeys(projectKey: string, workspaceGroupId: string | null): string[];
+  /** Whether dragging a workspace within its own container reorders it ("Manual order"). */
+  manualWorkspaceOrder: boolean;
   onDrop(item: DragItem, target: DropTarget): void;
 }) {
   const scrollRef = useRef<ScrollView>(null);
@@ -117,8 +146,32 @@ export function useDragController({
   const [dragging, setDragging] = useState<DragItem | null>(null);
   const [armed, setArmed] = useState(false);
   const [target, setTarget] = useState<DropTarget | null>(null);
-  const live = useRef({ groupIds, subgroupIds, parentOf, pinnedKeys, projectKeys, workspaceKeys, onDrop });
-  live.current = { groupIds, subgroupIds, parentOf, pinnedKeys, projectKeys, workspaceKeys, onDrop };
+  const live = useRef({
+    groupIds,
+    subgroupIds,
+    parentOf,
+    pinnedKeys,
+    groupPinnedKeys,
+    projectPinnedKeys,
+    projectKeys,
+    workspaceGroupIds,
+    workspaceKeys,
+    manualWorkspaceOrder,
+    onDrop,
+  });
+  live.current = {
+    groupIds,
+    subgroupIds,
+    parentOf,
+    pinnedKeys,
+    groupPinnedKeys,
+    projectPinnedKeys,
+    projectKeys,
+    workspaceGroupIds,
+    workspaceKeys,
+    manualWorkspaceOrder,
+    onDrop,
+  };
   const session = useRef<Session | null>(null);
   const armedRef = useRef(false);
   const layout = useRef({
@@ -129,8 +182,18 @@ export function useDragController({
     subgroups: new Map<string, Span>(),
     /** Subgroup body offset inside the subgroup block. */
     subgroupBodies: new Map<string, number>(),
+    /** Group-pinned section offset inside its group or subgroup body. */
+    groupPinnedSections: new Map<string, number>(),
+    /** Group-pinned rows container offset inside its section. */
+    groupPinnedLists: new Map<string, number>(),
+    /** Group-pinned row offset inside its rows container. */
+    groupPinnedRows: new Map<string, Span>(),
     /** Project offset inside its parent (a group or subgroup body, or the ungrouped zone). */
     projects: new Map<string, Span>(),
+    /** Workspace group offset inside its project block. */
+    workspaceGroups: new Map<string, Span>(),
+    /** Workspace group body offset inside its workspace group block. */
+    workspaceGroupBodies: new Map<string, number>(),
     /** Handle (heading) height per item key. */
     headers: new Map<string, number>(),
     ungrouped: { y: 0, height: 0 } as Span,
@@ -188,11 +251,29 @@ export function useDragController({
       return subgroupTop(groupId, parentId) + (layout.subgroupBodies.get(groupId) ?? 0);
     };
 
+    /** Top of the rows container holding a group's or subgroup's pinned workspaces, in content coordinates. */
+    const groupPinnedTop = (groupId: string): number =>
+      containerTop(groupId) +
+      (layout.groupPinnedSections.get(groupId) ?? 0) +
+      (layout.groupPinnedLists.get(groupId) ?? 0);
+
     const projectTop = (key: string, groupId: string | null): number => {
       const own = layout.projects.get(key)?.y ?? 0;
       if (!groupId) return layout.ungrouped.y + own;
       return containerTop(groupId) + own;
     };
+
+    const workspaceGroupTop = (id: string, projectKey: string, groupId: string | null): number =>
+      projectTop(projectKey, groupId) + (layout.workspaceGroups.get(id)?.y ?? 0);
+
+    const workspaceContainerTop = (
+      projectKey: string,
+      groupId: string | null,
+      workspaceGroupId: string | null,
+    ): number =>
+      workspaceGroupId
+        ? workspaceGroupTop(workspaceGroupId, projectKey, groupId) + (layout.workspaceGroupBodies.get(workspaceGroupId) ?? 0)
+        : projectTop(projectKey, groupId);
 
     /**
      * Ungrouped drop zone. When no ungrouped project is rendered, the bottom of the last group is
@@ -210,15 +291,67 @@ export function useDragController({
       if (item.kind === "group") return layout.groups.get(item.id)?.y ?? 0;
       if (item.kind === "subgroup") return subgroupTop(item.id, item.parentId);
       if (item.kind === "pinned") return layout.pinnedSection + layout.pinnedList + (layout.pinned.get(item.key)?.y ?? 0);
-      if (item.kind === "workspace")
+      if (item.kind === "groupPinned")
+        return groupPinnedTop(item.groupId) + (layout.groupPinnedRows.get(item.key)?.y ?? 0);
+      if (item.kind === "projectPinned")
         return projectTop(item.projectKey, item.groupId) + (layout.rows.get(item.key)?.y ?? 0);
+      if (item.kind === "workspaceGroup")
+        return workspaceGroupTop(item.id, item.projectKey, item.groupId);
+      if (item.kind === "workspace")
+        return (
+          workspaceContainerTop(item.projectKey, item.groupId, item.workspaceGroupId) +
+          (layout.rows.get(item.key)?.y ?? 0)
+        );
       return projectTop(item.key, item.groupId);
     };
 
     const computeTarget = (item: DragItem, pointer: number): DropTarget | null => {
-      if (item.kind === "workspace") {
-        const keys = live.current.workspaceKeys(item.projectKey);
+      if (item.kind === "groupPinned") {
+        const keys = live.current.groupPinnedKeys(item.groupId);
+        const top = groupPinnedTop(item.groupId);
+        const index = keys.filter((key) => {
+          if (key === item.key) return false;
+          const span = layout.groupPinnedRows.get(key);
+          return span ? top + span.y + span.height / 2 < pointer : false;
+        }).length;
+        return index === keys.indexOf(item.key) ? null : { kind: "position", index };
+      }
+      if (item.kind === "projectPinned") {
+        const keys = live.current.projectPinnedKeys(item.projectKey);
         const top = projectTop(item.projectKey, item.groupId);
+        const index = keys.filter((key) => {
+          if (key === item.key) return false;
+          const span = layout.rows.get(key);
+          return span ? top + span.y + span.height / 2 < pointer : false;
+        }).length;
+        return index === keys.indexOf(item.key) ? null : { kind: "position", index };
+      }
+      if (item.kind === "workspaceGroup") {
+        const ids = live.current.workspaceGroupIds(item.projectKey);
+        const index = ids.filter((id) => {
+          if (id === item.id) return false;
+          const span = layout.workspaceGroups.get(id);
+          return span ? workspaceGroupTop(id, item.projectKey, item.groupId) + span.height / 2 < pointer : false;
+        }).length;
+        return index === ids.indexOf(item.id) ? null : { kind: "position", index };
+      }
+      if (item.kind === "workspace") {
+        const wgIds = live.current.workspaceGroupIds(item.projectKey);
+        let destination: string | null = null;
+        for (const id of wgIds) {
+          const span = layout.workspaceGroups.get(id);
+          const wgTop = workspaceGroupTop(id, item.projectKey, item.groupId);
+          if (span && pointer >= wgTop && pointer < wgTop + span.height) {
+            destination = id;
+            break;
+          }
+        }
+        if (destination !== item.workspaceGroupId) {
+          return { kind: "workspaceGroup", workspaceGroupId: destination };
+        }
+        if (!live.current.manualWorkspaceOrder) return null;
+        const keys = live.current.workspaceKeys(item.projectKey, item.workspaceGroupId);
+        const top = workspaceContainerTop(item.projectKey, item.groupId, item.workspaceGroupId);
         const index = keys.filter((key) => {
           if (key === item.key) return false;
           const span = layout.rows.get(key);
@@ -413,13 +546,27 @@ export function useDragController({
        */
       containsDragged(groupId: string | null): boolean {
         if (dragging?.kind === "subgroup") return dragging.parentId === groupId;
-        if (dragging?.kind !== "project" && dragging?.kind !== "workspace") return false;
+        if (
+          dragging?.kind !== "project" &&
+          dragging?.kind !== "workspace" &&
+          dragging?.kind !== "groupPinned" &&
+          dragging?.kind !== "projectPinned" &&
+          dragging?.kind !== "workspaceGroup"
+        )
+          return false;
         if (dragging.groupId === groupId) return true;
         return groupId !== null && dragging.groupId !== null && live.current.parentOf(dragging.groupId) === groupId;
       },
-      /** A project whose workspace is being dragged must stack above its siblings too. */
+      /** A project whose workspace or workspace group is being dragged must stack above its siblings too. */
       containsDraggedWorkspace(projectKey: string): boolean {
-        return dragging?.kind === "workspace" && dragging.projectKey === projectKey;
+        return (
+          (dragging?.kind === "workspace" || dragging?.kind === "projectPinned" || dragging?.kind === "workspaceGroup") &&
+          dragging.projectKey === projectKey
+        );
+      },
+      /** A workspace group whose workspace is being dragged must stack above its siblings too. */
+      containsDraggedInWorkspaceGroup(workspaceGroupId: string): boolean {
+        return dragging?.kind === "workspace" && dragging.workspaceGroupId === workspaceGroupId;
       },
       /** Top of the insertion line for a group drop, in content coordinates. */
       insertionY(index: number, draggedId: string): number | null {
@@ -446,6 +593,15 @@ export function useDragController({
         const last = layout.pinned.get(others[others.length - 1] ?? "");
         return last ? layout.pinnedSection + layout.pinnedList + last.y + last.height : null;
       },
+      /** Top of the insertion line for a group-pinned workspace drop inside its group or subgroup, in content coordinates. */
+      groupPinnedInsertionY(index: number, item: Extract<DragItem, { kind: "groupPinned" }>): number | null {
+        const top = groupPinnedTop(item.groupId);
+        const others = live.current.groupPinnedKeys(item.groupId).filter((key) => key !== item.key);
+        const before = layout.groupPinnedRows.get(others[index] ?? "");
+        if (before) return top + before.y;
+        const last = layout.groupPinnedRows.get(others[others.length - 1] ?? "");
+        return last ? top + last.y + last.height : null;
+      },
       /** Top of the insertion line for a project drop within its group (or ungrouped), in content coordinates. */
       projectInsertionY(index: number, item: Extract<DragItem, { kind: "project" }>): number | null {
         const others = live.current.projectKeys(item.groupId).filter((key) => key !== item.key);
@@ -455,10 +611,51 @@ export function useDragController({
         const span = last === undefined ? undefined : layout.projects.get(last);
         return span && last !== undefined ? projectTop(last, item.groupId) + span.height : null;
       },
-      /** Top of the insertion line for a workspace drop within its project, in content coordinates. */
+      /** Top of the insertion line for a workspace drop within its container, in content coordinates. */
       workspaceInsertionY(index: number, item: Extract<DragItem, { kind: "workspace" }>): number | null {
+        const top = workspaceContainerTop(item.projectKey, item.groupId, item.workspaceGroupId);
+        const others = live.current.workspaceKeys(item.projectKey, item.workspaceGroupId).filter((key) => key !== item.key);
+        const before = layout.rows.get(others[index] ?? "");
+        if (before) return top + before.y;
+        const last = layout.rows.get(others[others.length - 1] ?? "");
+        return last ? top + last.y + last.height : null;
+      },
+      /** Top of the insertion line for a workspace group drop within its project, in content coordinates. */
+      workspaceGroupInsertionY(index: number, item: Extract<DragItem, { kind: "workspaceGroup" }>): number | null {
+        const others = live.current.workspaceGroupIds(item.projectKey).filter((id) => id !== item.id);
+        const before = others[index];
+        if (before !== undefined && layout.workspaceGroups.has(before)) {
+          return workspaceGroupTop(before, item.projectKey, item.groupId);
+        }
+        const last = others[others.length - 1];
+        const span = last === undefined ? undefined : layout.workspaceGroups.get(last);
+        return span && last !== undefined ? workspaceGroupTop(last, item.projectKey, item.groupId) + span.height : null;
+      },
+      /** Bounds to highlight when dropping a workspace onto a workspace group (or ungrouping it inside its project). */
+      workspaceGroupDropBounds(
+        workspaceGroupId: string | null,
+        item: Extract<DragItem, { kind: "workspace" }>,
+      ): Span | null {
+        if (workspaceGroupId !== null) {
+          const span = layout.workspaceGroups.get(workspaceGroupId);
+          return span ? { y: workspaceGroupTop(workspaceGroupId, item.projectKey, item.groupId), height: span.height } : null;
+        }
+        const projectSpan = layout.projects.get(item.projectKey);
+        if (!projectSpan) return null;
+        const pTop = projectTop(item.projectKey, item.groupId);
+        const wgIds = live.current.workspaceGroupIds(item.projectKey);
+        let afterGroups = pTop;
+        for (const id of wgIds) {
+          const span = layout.workspaceGroups.get(id);
+          if (span) afterGroups = Math.max(afterGroups, workspaceGroupTop(id, item.projectKey, item.groupId) + span.height);
+        }
+        const height = Math.max(28, pTop + projectSpan.height - afterGroups);
+        return { y: afterGroups, height };
+      },
+      /** Top of the insertion line for a project-pinned workspace drop within its project, in content coordinates. */
+      projectPinnedInsertionY(index: number, item: Extract<DragItem, { kind: "projectPinned" }>): number | null {
         const top = projectTop(item.projectKey, item.groupId);
-        const others = live.current.workspaceKeys(item.projectKey).filter((key) => key !== item.key);
+        const others = live.current.projectPinnedKeys(item.projectKey).filter((key) => key !== item.key);
         const before = layout.rows.get(others[index] ?? "");
         if (before) return top + before.y;
         const last = layout.rows.get(others[others.length - 1] ?? "");
@@ -482,6 +679,10 @@ export function useDragController({
         track(`subgroupBody:${id}`, event, (y) => layout.subgroupBodies.set(id, y)),
       onProjectLayout: (key: string) => (event: LayoutChangeEvent) =>
         track(`project:${key}`, event, (y, height) => layout.projects.set(key, { y, height })),
+      onWorkspaceGroupLayout: (id: string) => (event: LayoutChangeEvent) =>
+        track(`wg:${id}`, event, (y, height) => layout.workspaceGroups.set(id, { y, height })),
+      onWorkspaceGroupBodyLayout: (id: string) => (event: LayoutChangeEvent) =>
+        track(`wgBody:${id}`, event, (y) => layout.workspaceGroupBodies.set(id, y)),
       onHeaderLayout: (item: DragItem) => (event: LayoutChangeEvent) =>
         track(`header:${itemKey(item)}`, event, (_y, height) => layout.headers.set(itemKey(item), height)),
       onPinnedSectionLayout(event: LayoutChangeEvent) {
@@ -496,6 +697,12 @@ export function useDragController({
       },
       onPinnedLayout: (key: string) => (event: LayoutChangeEvent) =>
         track(`pinned:${key}`, event, (y, height) => layout.pinned.set(key, { y, height })),
+      onGroupPinnedSectionLayout: (groupId: string) => (event: LayoutChangeEvent) =>
+        track(`gpSection:${groupId}`, event, (y) => layout.groupPinnedSections.set(groupId, y)),
+      onGroupPinnedListLayout: (groupId: string) => (event: LayoutChangeEvent) =>
+        track(`gpList:${groupId}`, event, (y) => layout.groupPinnedLists.set(groupId, y)),
+      onGroupPinnedLayout: (key: string) => (event: LayoutChangeEvent) =>
+        track(`gpRow:${key}`, event, (y, height) => layout.groupPinnedRows.set(key, { y, height })),
       onWorkspaceLayout: (key: string) => (event: LayoutChangeEvent) =>
         track(`row:${key}`, event, (y, height) => layout.rows.set(key, { y, height })),
       onUngroupedLayout(event: LayoutChangeEvent) {
@@ -623,9 +830,15 @@ export function DropIndicator({ drag, theme }: { drag: DragController; theme: Pl
           ? drag.subgroupInsertionY(target.index, dragging)
           : dragging.kind === "workspace"
             ? drag.workspaceInsertionY(target.index, dragging)
-            : dragging.kind === "project"
-              ? drag.projectInsertionY(target.index, dragging)
-              : drag.pinnedInsertionY(target.index, dragging.key);
+            : dragging.kind === "workspaceGroup"
+              ? drag.workspaceGroupInsertionY(target.index, dragging)
+              : dragging.kind === "projectPinned"
+                ? drag.projectPinnedInsertionY(target.index, dragging)
+                : dragging.kind === "project"
+                  ? drag.projectInsertionY(target.index, dragging)
+                  : dragging.kind === "groupPinned"
+                    ? drag.groupPinnedInsertionY(target.index, dragging)
+                    : drag.pinnedInsertionY(target.index, dragging.key);
     if (y === null) return null;
     return (
       <View
@@ -642,8 +855,12 @@ export function DropIndicator({ drag, theme }: { drag: DragController; theme: Pl
       />
     );
   }
-  if (target.kind !== "group") return null;
-  const bounds = drag.dropBounds(target.groupId);
+  const bounds =
+    target.kind === "group"
+      ? drag.dropBounds(target.groupId)
+      : target.kind === "workspaceGroup" && dragging.kind === "workspace"
+        ? drag.workspaceGroupDropBounds(target.workspaceGroupId, dragging)
+        : null;
   if (!bounds) return null;
   return (
     <View

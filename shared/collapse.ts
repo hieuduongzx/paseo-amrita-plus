@@ -15,6 +15,7 @@ export const collapseSettings = defineSettings({
   schema: z.object({
     groups: z.array(z.string()).default([]),
     projects: z.array(z.string()).default([]),
+    workspaceGroups: z.array(z.string()).default([]),
     sections: z.array(z.string()).default([]),
     pinned: z.boolean().default(false),
     collapsedByDefault: z.boolean().default(false),
@@ -22,6 +23,6 @@ export const collapseSettings = defineSettings({
 });
 
 export type CollapseState = z.output<typeof collapseSettings.schema>;
-export type CollapseKind = "groups" | "projects" | "sections";
+export type CollapseKind = "groups" | "projects" | "workspaceGroups" | "sections";
 
 export const EMPTY_COLLAPSE: CollapseState = collapseSettings.schema.parse({});

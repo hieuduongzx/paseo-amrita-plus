@@ -1,7 +1,7 @@
 import type { PluginWorkspaceSnapshot, WorkspaceIndicator } from "@getpaseo/plugin";
 import type { PluginSidebarViewProps } from "@getpaseo/plugin/client";
 import { type ProjectRef, type WorkspaceRef, useHosts, useProjects, useWorkspaces } from "@getpaseo/plugin/client";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import { Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { type DisplaySettings, LIST_INSET, type ProjectClickAction, type SortOrder, densityMetrics, displaySettings } from "../shared/display-settings";
@@ -35,9 +35,12 @@ import {
   GroupEditorModal,
   GroupHeader,
   HeadingMark,
+  groupColorValue,
   headingNameColor,
   hostColorValue,
 } from "./group-editor";
+import { orderPinnedItems } from "../shared/group-pins";
+import { useGroupPins } from "./group-pins";
 import { type MessageKey, useT } from "./i18n";
 import { useGroups } from "./groups";
 import { GroupMenuModal } from "./group-menu";
@@ -54,6 +57,18 @@ import { type FilterOptions, ViewOptionsHeader } from "./view-options";
 import { WorkspaceActionsModal } from "./workspace-actions";
 import { WorkspaceDescriptorFeed } from "./workspace-descriptors";
 import { closeAgentLists } from "./workspace-agents";
+import {
+  type WorkspaceGroup,
+  workspaceGroupOf,
+  workspaceGroupsOfProject,
+} from "../shared/workspace-groups";
+import { useWorkspaceGroups } from "./workspace-groups";
+import {
+  type WorkspaceGroupEditorTarget,
+  WorkspaceGroupEditorModal,
+  WorkspaceGroupHeader,
+  WorkspaceGroupMenuModal,
+} from "./workspace-group-ui";
 import { WorkspaceRow } from "./workspace-row";
 import { SearchBox } from "./search-box";
 import { type JumpTracker, JumpPills, useJumpToRow } from "./jump-to-active";
@@ -67,16 +82,18 @@ const DEFAULT_SETTINGS: DisplaySettings = displaySettings.schema.parse({});
 
 type Snapshot = PluginWorkspaceSnapshot;
 
-/** Where a workspace's row renders: the Pinned section, a project (inside its groups), or a status/label section. */
+/** Where a workspace's row renders: Global Pinned, a group's Pinned area, a project (optionally inside a workspace group), or a status/label section. */
 type WorkspaceSpot =
   | { kind: "pinned" }
-  | { kind: "project"; projectKey: string; groupIds: string[] }
+  | { kind: "groupPinned"; groupIds: string[] }
+  | { kind: "project"; projectKey: string; groupIds: string[]; workspaceGroupId: string | null }
   | { kind: "section"; sectionKey: string };
 
 /** Collapsed parents hiding a spot's row; the shape `expand` takes. */
 interface CollapsedParents {
   groups?: string[];
   projects?: string[];
+  workspaceGroups?: string[];
   sections?: string[];
   pinned?: boolean;
 }
@@ -365,59 +382,90 @@ function ProjectHeader({
       />
     </>
   );
-  /** Vertical padding lives on the pressables, so in On mode the title and chevron cover the full row height. */
-  const padY = { paddingTop: tight ? 4 : 16, paddingBottom: 4 };
+  /** Vertical padding lives on the pressables, so the hover/press pill hugs the heading cleanly. */
+  const padY = { paddingVertical: 4 };
   const rowStyle = {
     flexDirection: "row" as const,
     alignItems: "center" as const,
     gap: HEADING_GAP,
-    paddingLeft: HEADING_INSET,
-    paddingRight: 8,
+    borderRadius: 6,
+    paddingLeft: HEADING_INSET - 4,
+    paddingRight: 4,
   };
   if (openMode === "off")
     return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={headerLabel}
-        accessibilityState={{ expanded: !collapsed }}
-        onHoverIn={() => setHovered(true)}
-        onHoverOut={() => setHovered(false)}
-        onPress={onToggle}
-        {...pressProps}
-        style={{ ...rowStyle, ...padY }}
-      >
-        {chevron}
-        {heading}
-      </Pressable>
+      <View style={{ paddingTop: tight ? 2 : 12, paddingHorizontal: 4 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={headerLabel}
+          accessibilityState={{ expanded: !collapsed }}
+          onHoverIn={() => setHovered(true)}
+          onHoverOut={() => setHovered(false)}
+          onPress={onToggle}
+          {...pressProps}
+          style={({ pressed }) => ({
+            ...rowStyle,
+            ...padY,
+            backgroundColor: pressed ? theme.colors.surface2 : hovered ? theme.colors.surface1 : "transparent",
+            opacity: pressed ? 0.8 : 1,
+          })}
+        >
+          {chevron}
+          {heading}
+        </Pressable>
+      </View>
     );
   // One click opens the top workspace, so folding needs its own control. The chevron is a sibling of
   // the title rather than a child, or a screen reader reads the row as one element and folds nothing.
   return (
-    <View style={{ ...rowStyle, alignItems: "stretch" }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={foldLabel}
-        accessibilityState={{ expanded: !collapsed }}
-        onPress={onToggle}
-        onLongPress={pressProps?.onLongPress}
-        onPressOut={pressProps?.onPressOut}
-        delayLongPress={pressProps?.delayLongPress}
-        hitSlop={{ left: 4, right: 4 }}
-        style={{ justifyContent: "center", ...padY }}
+    <View style={{ paddingTop: tight ? 2 : 12, paddingHorizontal: 4 }}>
+      <View
+        style={{
+          ...rowStyle,
+          alignItems: "stretch",
+          backgroundColor: hovered ? theme.colors.surface1 : "transparent",
+        }}
       >
-        {chevron}
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={headerLabel}
-        onHoverIn={() => setHovered(true)}
-        onHoverOut={() => setHovered(false)}
-        onPress={() => onOpenTop?.()}
-        {...pressProps}
-        style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: HEADING_GAP, ...padY }}
-      >
-        {heading}
-      </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={foldLabel}
+          accessibilityState={{ expanded: !collapsed }}
+          onPress={onToggle}
+          onLongPress={pressProps?.onLongPress}
+          onPressOut={pressProps?.onPressOut}
+          delayLongPress={pressProps?.delayLongPress}
+          hitSlop={{ left: 4, right: 4 }}
+          style={({ pressed }) => ({
+            justifyContent: "center",
+            borderRadius: 6,
+            ...padY,
+            opacity: pressed ? 0.65 : 1,
+          })}
+        >
+          {chevron}
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={headerLabel}
+          onHoverIn={() => setHovered(true)}
+          onHoverOut={() => setHovered(false)}
+          onPress={() => onOpenTop?.()}
+          {...pressProps}
+          style={({ pressed }) => ({
+            flex: 1,
+            minWidth: 0,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: HEADING_GAP,
+            borderRadius: 6,
+            ...padY,
+            backgroundColor: pressed ? theme.colors.surface2 : "transparent",
+            opacity: pressed ? 0.8 : 1,
+          })}
+        >
+          {heading}
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -441,15 +489,19 @@ function NewWorkspaceRow({
       onPress={onPress}
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
-      style={{
+      style={({ pressed }) => ({
         minHeight: metrics.rowMinHeight,
+        marginHorizontal: 4,
+        borderRadius: 6,
         paddingVertical: metrics.rowPaddingVertical,
-        paddingRight: 12,
-        paddingLeft: metrics.rowIndent,
+        paddingRight: 8,
+        paddingLeft: Math.max(8, metrics.rowIndent - 4),
         flexDirection: "row",
         alignItems: "center",
         gap: 8,
-      }}
+        backgroundColor: pressed ? theme.colors.surface2 : hovered ? theme.colors.surface1 : "transparent",
+        opacity: pressed ? 0.8 : 1,
+      })}
     >
       <Icon name="Plus" color={color} size={metrics.secondaryFontSize} />
       <Text style={{ color, fontSize: metrics.secondaryFontSize, lineHeight: metrics.secondaryLineHeight }}>
@@ -482,15 +534,19 @@ function ShowMoreRow({
       onPress={onPress}
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
-      style={{
+      style={({ pressed }) => ({
         minHeight: metrics.rowMinHeight,
+        marginHorizontal: 4,
+        borderRadius: 6,
         paddingVertical: metrics.rowPaddingVertical,
-        paddingRight: 12,
-        paddingLeft: metrics.rowIndent,
+        paddingRight: 8,
+        paddingLeft: Math.max(8, metrics.rowIndent - 4),
         flexDirection: "row",
         alignItems: "center",
         gap: 8,
-      }}
+        backgroundColor: pressed ? theme.colors.surface2 : hovered ? theme.colors.surface1 : "transparent",
+        opacity: pressed ? 0.8 : 1,
+      })}
     >
       <Icon name="ChevronDown" color={color} size={metrics.secondaryFontSize} />
       <Text style={{ color, fontSize: metrics.secondaryFontSize, lineHeight: metrics.secondaryLineHeight }}>
@@ -528,49 +584,53 @@ function PinnedHeader({
   const [buttonHovered, setButtonHovered] = useState(false);
   const showActions = SHOW_ACTIONS_ALWAYS || hovered || buttonHovered;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t(collapsed ? "a11y.expandPinned" : "a11y.collapsePinned")}
-      accessibilityState={{ expanded: !collapsed }}
-      onHoverIn={() => setHovered(true)}
-      onHoverOut={() => setHovered(false)}
-      onPress={onToggle}
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: HEADING_GAP,
-        paddingLeft: HEADING_INSET,
-        paddingRight: 8,
-        paddingTop: 8,
-        paddingBottom: 4,
-      }}
-    >
-      <Icon name={collapsed ? "ChevronRight" : "ChevronDown"} color={theme.colors.foregroundMuted} size={fontSize} />
-      <HeadingMark appearance={appearance} theme={theme} fontSize={fontSize} />
-      <Text
-        numberOfLines={1}
-        style={{
-          flex: 1,
-          minWidth: 0,
-          color: headingNameColor(appearance, theme, theme.colors.foregroundMuted),
-          fontSize,
-          lineHeight,
-          fontWeight: "600",
-        }}
+    <View style={{ paddingTop: 4, paddingHorizontal: 4 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t(collapsed ? "a11y.expandPinned" : "a11y.collapsePinned")}
+        accessibilityState={{ expanded: !collapsed }}
+        onHoverIn={() => setHovered(true)}
+        onHoverOut={() => setHovered(false)}
+        onPress={onToggle}
+        style={({ pressed }) => ({
+          flexDirection: "row",
+          alignItems: "center",
+          gap: HEADING_GAP,
+          borderRadius: 6,
+          paddingLeft: HEADING_INSET - 4,
+          paddingRight: 4,
+          paddingVertical: 4,
+          backgroundColor: pressed ? theme.colors.surface2 : hovered ? theme.colors.surface1 : "transparent",
+          opacity: pressed ? 0.8 : 1,
+        })}
       >
-        {t("pinned.title")}
-      </Text>
-      {/* Same column as group counts: centered under the new group button. */}
-      <CountColumn count={count} theme={theme} marginRight={2 - HEADING_GAP} />
-      <HeadingButton
-        icon="Ellipsis"
-        label={t("pinned.edit")}
-        visible={showActions}
-        onPress={onMenu}
-        onHoverChange={setButtonHovered}
-        theme={theme}
-      />
-    </Pressable>
+        <Icon name={collapsed ? "ChevronRight" : "ChevronDown"} color={theme.colors.foregroundMuted} size={fontSize} />
+        <HeadingMark appearance={appearance} theme={theme} fontSize={fontSize} />
+        <Text
+          numberOfLines={1}
+          style={{
+            flex: 1,
+            minWidth: 0,
+            color: headingNameColor(appearance, theme, theme.colors.foregroundMuted),
+            fontSize,
+            lineHeight,
+            fontWeight: "600",
+          }}
+        >
+          {t("pinned.title")}
+        </Text>
+        {/* Same column as group counts: centered under the new group button. */}
+        <CountColumn count={count} theme={theme} marginRight={2 - HEADING_GAP} />
+        <HeadingButton
+          icon="Ellipsis"
+          label={t("pinned.edit")}
+          visible={showActions}
+          onPress={onMenu}
+          onHoverChange={setButtonHovered}
+          theme={theme}
+        />
+      </Pressable>
+    </View>
   );
 }
 
@@ -596,39 +656,46 @@ function SectionHeader({
   lineHeight: number;
 }) {
   const t = useT();
+  const [hovered, setHovered] = useState(false);
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t(collapsed ? "a11y.expandSection" : "a11y.collapseSection", { name: title })}
-      accessibilityState={{ expanded: !collapsed }}
-      onPress={onToggle}
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: HEADING_GAP,
-        paddingLeft: HEADING_INSET,
-        // Leaves the ⋯ column of other headings empty, so counts line up with group and Pinned counts.
-        paddingRight: 8 + HEADING_BUTTON + 2,
-        paddingTop: 8,
-        paddingBottom: 4,
-      }}
-    >
-      <Icon name={collapsed ? "ChevronRight" : "ChevronDown"} color={theme.colors.foregroundMuted} size={fontSize} />
-      {indicator ? (
-        <View style={{ width: fontSize, alignItems: "center" }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: indicatorColor(theme, indicator) }} />
-        </View>
-      ) : (
-        <Icon name="Tag" color={theme.colors.foregroundMuted} size={fontSize} />
-      )}
-      <Text
-        numberOfLines={1}
-        style={{ flex: 1, minWidth: 0, color: theme.colors.foregroundMuted, fontSize, lineHeight, fontWeight: "600" }}
+    <View style={{ paddingTop: 4, paddingHorizontal: 4 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t(collapsed ? "a11y.expandSection" : "a11y.collapseSection", { name: title })}
+        accessibilityState={{ expanded: !collapsed }}
+        onHoverIn={() => setHovered(true)}
+        onHoverOut={() => setHovered(false)}
+        onPress={onToggle}
+        style={({ pressed }) => ({
+          flexDirection: "row",
+          alignItems: "center",
+          gap: HEADING_GAP,
+          borderRadius: 6,
+          paddingLeft: HEADING_INSET - 4,
+          // Leaves the ⋯ column of other headings empty, so counts line up with group and Pinned counts.
+          paddingRight: 4 + HEADING_BUTTON + 2,
+          paddingVertical: 4,
+          backgroundColor: pressed ? theme.colors.surface2 : hovered ? theme.colors.surface1 : "transparent",
+          opacity: pressed ? 0.8 : 1,
+        })}
       >
-        {title}
-      </Text>
-      <CountColumn count={count} theme={theme} />
-    </Pressable>
+        <Icon name={collapsed ? "ChevronRight" : "ChevronDown"} color={theme.colors.foregroundMuted} size={fontSize} />
+        {indicator ? (
+          <View style={{ width: fontSize, alignItems: "center" }}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: indicatorColor(theme, indicator) }} />
+          </View>
+        ) : (
+          <Icon name="Tag" color={theme.colors.foregroundMuted} size={fontSize} />
+        )}
+        <Text
+          numberOfLines={1}
+          style={{ flex: 1, minWidth: 0, color: theme.colors.foregroundMuted, fontSize, lineHeight, fontWeight: "600" }}
+        >
+          {title}
+        </Text>
+        <CountColumn count={count} theme={theme} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -681,6 +748,11 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
   const { state, filters: storedFilters, clearFilters } = useDisplaySettings();
   const settings = state.status === "ready" ? state.values : DEFAULT_SETTINGS;
   const { groups: groupsDoc, moveProject, reorderGroup, setProjectOrder: setProjectsOrder } = useGroups();
+  const {
+    doc: workspaceGroupsDoc,
+    moveWorkspace,
+    reorderWorkspaceGroup,
+  } = useWorkspaceGroups();
   const collapse = useCollapse();
   /** Search query, kept in memory only (not saved). */
   const [query, setQuery] = useState("");
@@ -707,6 +779,8 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
   const [archivingMany, setArchivingMany] = useState<ProjectTarget | null>(null);
   const [projectMenu, setProjectMenu] = useState<ProjectMenuTarget | null>(null);
   const [groupMenuId, setGroupMenuId] = useState<string | null>(null);
+  const [workspaceGroupMenuId, setWorkspaceGroupMenuId] = useState<string | null>(null);
+  const [editingWorkspaceGroup, setEditingWorkspaceGroup] = useState<WorkspaceGroupEditorTarget | null>(null);
   const [menuFor, setMenuFor] = useState<WorkspaceRef | null>(null);
   /** The heading whose Sidebar+ icon and color are being edited, or null when the editor is closed. */
   const [editingAppearance, setEditingAppearance] = useState<{ kind: "project"; project: ProjectTarget } | { kind: "pinned" } | null>(null);
@@ -789,18 +863,22 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
     [filtered, grouping, settings.sectionRowLimit, settings.sectionAgeLimitDays, now],
   );
   const activeKey = active.workspace?.key ?? null;
-  /** The open workspace always shows, even past a section's cap. */
-  const alwaysVisible = useMemo(() => new Set(activeKey ? [activeKey] : []), [activeKey]);
+  const groupPins = useGroupPins();
+  /** The open workspace and locally pinned rows always show, even past a section's cap. */
+  const alwaysVisible = useMemo(
+    () => new Set([...(activeKey ? [activeKey] : []), ...groupPins.keys, ...groupPins.projectKeys]),
+    [activeKey, groupPins.keys, groupPins.projectKeys],
+  );
   /** Collapsing a section also drops its "Show more", so it opens capped again. */
   const collapseControls: CollapseControls = useMemo(
     () => ({
       ...viewCollapse,
       toggle: (kind, id) => {
-        if (!viewCollapse.isCollapsed(kind, id)) reveal.conceal(id);
+        if (!viewCollapse.isCollapsed(kind, id)) reveal.conceal(kind === "workspaceGroups" ? `wg:${id}` : id);
         return viewCollapse.toggle(kind, id);
       },
       setCollapsed: (kind, ids, value) => {
-        if (value) for (const id of ids) reveal.conceal(id);
+        if (value) for (const id of ids) reveal.conceal(kind === "workspaceGroups" ? `wg:${id}` : id);
         return viewCollapse.setCollapsed(kind, ids, value);
       },
     }),
@@ -822,41 +900,161 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
   const manualSort = settings.manualOrder && grouping === "project";
   const { orders: workspaceOrders, setProjectOrder } = useWorkspaceOrder();
   /**
-   * As in Paseo's sidebar, pinned workspaces move to the Pinned section and leave their project.
-   * The project stays even when all its workspaces are pinned. With "Manual order", each project's
-   * stored drag order applies first. While searching, projects whose matches are all pinned hide.
+   * Group-pinned workspaces in project grouping, keyed by direct group or subgroup id.
+   * Global Pinned takes precedence so a workspace never appears in both places.
+   */
+  const { groupPinnedByGroup, groupPinnedKeys } = useMemo(() => {
+    const byGroup = new Map<string, WorkspaceRef[]>();
+    const pulled = new Set<string>();
+    if (grouping !== "project" || groupPins.groupPinnedSet.size === 0) {
+      return { groupPinnedByGroup: byGroup, groupPinnedKeys: pulled };
+    }
+    const globalKeys = new Set(pinned.map((reference) => reference.key));
+    const buckets = new Map<string, WorkspaceRef[]>();
+    for (const project of grouped) {
+      const directGroup = groupOfProject(groupsDoc, String(project.key));
+      if (!directGroup) continue;
+      for (const reference of project.items) {
+        if (globalKeys.has(reference.key) || !groupPins.groupPinnedSet.has(reference.key)) continue;
+        let bucket = buckets.get(directGroup.id);
+        if (!bucket) {
+          bucket = [];
+          buckets.set(directGroup.id, bucket);
+        }
+        bucket.push(reference);
+      }
+    }
+    for (const [groupId, bucket] of buckets) {
+      const ordered = orderPinnedItems(bucket, groupPins.keys, (reference) => reference.key);
+      if (ordered.length === 0) continue;
+      byGroup.set(groupId, ordered);
+      for (const reference of ordered) pulled.add(reference.key);
+    }
+    return { groupPinnedByGroup: byGroup, groupPinnedKeys: pulled };
+  }, [grouping, grouped, groupsDoc, pinned, groupPins.keys, groupPins.groupPinnedSet]);
+  /**
+   * Pin precedence:
+   * 1. Global Pinned: moves to the top Pinned section and leaves its project.
+   * 2. Group Pinned: moves to the top Pinned section of its direct group/subgroup and leaves its project.
+   * 3. Project Pinned: stays in its project, floating above regular workspaces in that project.
+   * The project stays even when all its workspaces are pinned. With "Manual order", each project's stored
+   * drag order applies to its regular workspaces. While searching, projects whose matches are all pulled out hide.
    * Projects follow the stored project order (shared across devices); unlisted ones go last.
    */
   const projects = useMemo(() => {
     const pinnedKeys = new Set(pinned.map((reference) => reference.key));
     const ordered = sortByProjectOrder(grouped, groupsDoc.projectOrder, (project) => String(project.key));
-    if (pinnedKeys.size === 0 && !manualSort) return ordered;
+    if (pinnedKeys.size === 0 && groupPinnedKeys.size === 0 && groupPins.projectPinnedSet.size === 0 && !manualSort) {
+      return ordered;
+    }
     const all = ordered.map((project) => {
-      const stored = manualSort ? workspaceOrders[String(project.key)] : undefined;
-      const ordered = stored ? applyStoredOrder(project.items, stored, (reference) => reference.key) : project.items;
-      const items = pinnedKeys.size > 0 ? ordered.filter((reference) => !pinnedKeys.has(reference.key)) : ordered;
+      const projectKey = String(project.key);
+      const remaining =
+        pinnedKeys.size > 0 || groupPinnedKeys.size > 0
+          ? project.items.filter((reference) => !pinnedKeys.has(reference.key) && !groupPinnedKeys.has(reference.key))
+          : project.items;
+      const projectPinned = orderPinnedItems(remaining, groupPins.projectKeys, (reference) => reference.key);
+      const regularBase =
+        projectPinned.length > 0
+          ? remaining.filter((reference) => !groupPins.projectPinnedSet.has(reference.key))
+          : remaining;
+      const stored = manualSort ? workspaceOrders[projectKey] : undefined;
+      const regular = stored ? applyStoredOrder(regularBase, stored, (reference) => reference.key) : regularBase;
+      const items = projectPinned.length > 0 ? [...projectPinned, ...regular] : regular;
       return items === project.items ? project : { ...project, items: [...items] };
     });
     return searching ? all.filter((project) => project.items.length > 0) : all;
-  }, [grouped, groupsDoc.projectOrder, pinned, manualSort, workspaceOrders, searching]);
+  }, [
+    grouped,
+    groupsDoc.projectOrder,
+    pinned,
+    groupPinnedKeys,
+    groupPins.projectKeys,
+    groupPins.projectPinnedSet,
+    manualSort,
+    workspaceOrders,
+    searching,
+  ]);
   /**
-   * The rows each project shows with the cap applied. The view renders these, and drag targets use their
-   * keys, so a drop index matches what is on screen rather than the full list with hidden rows mixed in.
+   * Per-project breakdown: project-pinned rows (always shown at top), workspace groups (each with its own
+   * cap), and ungrouped regular rows (with the project's cap). Drag targets use these visible keys.
    */
-  const cappedProjects = useMemo(() => {
-    const map = new Map<string, { items: readonly WorkspaceRef[]; keys: string[]; hidden: number }>();
+  const projectLayout = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        pinned: WorkspaceRef[];
+        pinnedKeys: string[];
+        groups: {
+          group: WorkspaceGroup;
+          all: WorkspaceRef[];
+          visible: readonly WorkspaceRef[];
+          keys: string[];
+          hidden: number;
+        }[];
+        ungrouped: {
+          all: WorkspaceRef[];
+          visible: readonly WorkspaceRef[];
+          keys: string[];
+          hidden: number;
+        };
+      }
+    >();
     for (const project of projects) {
       const key = String(project.key);
-      const capped = capSectionItems(project.items, (reference) => reference.key, {
+      const projectPinned: WorkspaceRef[] = [];
+      const regular: WorkspaceRef[] = [];
+      for (const reference of project.items) {
+        if (groupPins.projectPinnedSet.has(reference.key)) projectPinned.push(reference);
+        else regular.push(reference);
+      }
+      const projectGroups = workspaceGroupsOfProject(workspaceGroupsDoc, key);
+      const buckets = new Map<string, WorkspaceRef[]>(projectGroups.map((entry) => [entry.id, []]));
+      const ungroupedAll: WorkspaceRef[] = [];
+      for (const reference of regular) {
+        const wg = workspaceGroupOf(workspaceGroupsDoc, key, reference.key);
+        const bucket = wg ? buckets.get(wg.id) : undefined;
+        if (bucket) bucket.push(reference);
+        else ungroupedAll.push(reference);
+      }
+      const groups = projectGroups
+        .map((group) => {
+          const all = buckets.get(group.id) ?? [];
+          const capped = capSectionItems(all, (reference) => reference.key, {
+            ...capLimits,
+            activity,
+            alwaysVisible,
+            revealed: reveal.has(`wg:${group.id}`),
+          });
+          return {
+            group,
+            all,
+            visible: capped.visible,
+            keys: capped.visible.map((reference) => reference.key),
+            hidden: capped.hidden,
+          };
+        })
+        .filter((entry) => !filtered || entry.all.length > 0);
+      const cappedUngrouped = capSectionItems(ungroupedAll, (reference) => reference.key, {
         ...capLimits,
         activity,
         alwaysVisible,
         revealed: reveal.has(key),
       });
-      map.set(key, { items: capped.visible, keys: capped.visible.map((reference) => reference.key), hidden: capped.hidden });
+      map.set(key, {
+        pinned: projectPinned,
+        pinnedKeys: projectPinned.map((reference) => reference.key),
+        groups,
+        ungrouped: {
+          all: ungroupedAll,
+          visible: cappedUngrouped.visible,
+          keys: cappedUngrouped.visible.map((reference) => reference.key),
+          hidden: cappedUngrouped.hidden,
+        },
+      });
     }
     return map;
-  }, [projects, capLimits, activity, alwaysVisible, reveal]);
+  }, [projects, groupPins.projectPinnedSet, workspaceGroupsDoc, capLimits, activity, alwaysVisible, reveal, filtered]);
   /**
    * As in Paseo, pinned workspaces stay in the Pinned section. Status sections follow Paseo's order;
    * label sections are alphabetical with Unlabelled last. Empty sections are left out.
@@ -864,8 +1062,24 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
   const flatSections = useMemo(() => {
     if (grouping === "project") return [];
     const pinnedKeys = new Set(pinned.map((reference) => reference.key));
+    const floatLocalPinned = (items: readonly WorkspaceRef[]) => {
+      if (groupPins.groupPinnedSet.size === 0 && groupPins.projectPinnedSet.size === 0) return items;
+      const inGroups = orderPinnedItems(items, groupPins.keys, (reference) => reference.key);
+      const inGroupSet = new Set(inGroups.map((reference) => reference.key));
+      const inProjects = orderPinnedItems(
+        items.filter((reference) => !inGroupSet.has(reference.key)),
+        groupPins.projectKeys,
+        (reference) => reference.key,
+      );
+      if (inGroups.length === 0 && inProjects.length === 0) return items;
+      const localSet = new Set([...inGroupSet, ...inProjects.map((reference) => reference.key)]);
+      return [...inGroups, ...inProjects, ...items.filter((reference) => !localSet.has(reference.key))];
+    };
     const withItems = sectionGroups
-      .map((group) => ({ ...group, items: group.items.filter((reference) => !pinnedKeys.has(reference.key)) }))
+      .map((group) => ({
+        ...group,
+        items: floatLocalPinned(group.items.filter((reference) => !pinnedKeys.has(reference.key))),
+      }))
       .filter((group) => group.items.length > 0);
     if (grouping === "status") {
       return STATUS_SECTIONS.flatMap(({ indicator, title }) => {
@@ -883,7 +1097,7 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
       .sort((a, b) =>
         a.key === UNLABELLED_SECTION ? 1 : b.key === UNLABELLED_SECTION ? -1 : a.title.localeCompare(b.title),
       );
-  }, [grouping, sectionGroups, pinned, t]);
+  }, [grouping, sectionGroups, pinned, groupPins.keys, groupPins.projectKeys, groupPins.groupPinnedSet, groupPins.projectPinnedSet, t]);
   /** The rows each flat section shows with the cap applied, keyed by section key. */
   const cappedSections = useMemo(() => {
     const map = new Map<string, CappedSection<WorkspaceRef>>();
@@ -906,27 +1120,34 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
     const pinnedKeys = new Set(unfilteredPinned.map((reference) => reference.key));
     const stored = workspaceOrders[projectKey];
     const ordered = stored ? applyStoredOrder(project.items, stored, (reference) => reference.key) : project.items;
-    return ordered.map((reference) => reference.key).filter((key) => !pinnedKeys.has(key));
+    return ordered
+      .map((reference) => reference.key)
+      .filter((key) => !pinnedKeys.has(key) && !groupPinnedKeys.has(key) && !groupPins.projectPinnedSet.has(key));
   };
   const fullPinnedOrder = () =>
     applyStoredOrder(unfilteredPinned, pinnedOrder, (reference) => reference.key).map((reference) => reference.key);
   /**
    * Top-level groups show in project grouping only; while filtered or searching, groups without a matching
-   * project (directly or in a subgroup) are hidden.
+   * project or group-pinned workspace (directly or in a subgroup) are hidden.
    */
   const visibleGroups =
     grouping !== "project"
       ? []
       : filtered
-        ? topLevelGroups(groupsDoc).filter((group) =>
-            projects.some((project) => topGroupOfProject(groupsDoc, String(project.key))?.id === group.id),
+        ? topLevelGroups(groupsDoc).filter(
+            (group) =>
+              projects.some((project) => topGroupOfProject(groupsDoc, String(project.key))?.id === group.id) ||
+              (groupPinnedByGroup.get(group.id)?.length ?? 0) > 0 ||
+              subgroupsOf(groupsDoc, group.id).some((subgroup) => (groupPinnedByGroup.get(subgroup.id)?.length ?? 0) > 0),
           )
         : topLevelGroups(groupsDoc);
-  /** A top-level group's subgroups as shown; while filtered or searching, subgroups without a matching project are hidden. */
+  /** A top-level group's subgroups as shown; while filtered or searching, subgroups without a matching project or pin are hidden. */
   const visibleSubgroups = (groupId: string): Group[] =>
     filtered
-      ? subgroupsOf(groupsDoc, groupId).filter((subgroup) =>
-          projects.some((project) => groupOfProject(groupsDoc, String(project.key))?.id === subgroup.id),
+      ? subgroupsOf(groupsDoc, groupId).filter(
+          (subgroup) =>
+            projects.some((project) => groupOfProject(groupsDoc, String(project.key))?.id === subgroup.id) ||
+            (groupPinnedByGroup.get(subgroup.id)?.length ?? 0) > 0,
         )
       : subgroupsOf(groupsDoc, groupId);
   /** Displayed projects of a group, directly in it (not in its subgroups). */
@@ -970,20 +1191,53 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
       return group ? (parentOf(groupsDoc, group)?.id ?? null) : null;
     },
     pinnedKeys: pinned.map((reference) => reference.key),
+    groupPinnedKeys: (groupId) => (groupPinnedByGroup.get(groupId) ?? []).map((reference) => reference.key),
+    projectPinnedKeys: (projectKey) => projectLayout.get(projectKey)?.pinnedKeys ?? [],
     projectKeys: containerProjectKeys,
-    workspaceKeys: (projectKey) => cappedProjects.get(projectKey)?.keys ?? [],
+    workspaceGroupIds: (projectKey) => (projectLayout.get(projectKey)?.groups ?? []).map((entry) => entry.group.id),
+    workspaceKeys: (projectKey, workspaceGroupId) => {
+      const data = projectLayout.get(projectKey);
+      if (!data) return [];
+      if (!workspaceGroupId) return data.ungrouped.keys;
+      return data.groups.find((entry) => entry.group.id === workspaceGroupId)?.keys ?? [];
+    },
+    manualWorkspaceOrder: manualSort,
     onDrop: (item: DragItem, target: DropTarget) => {
+      if (item.kind === "workspace" && target.kind === "workspaceGroup") {
+        void moveWorkspace(item.key, target.workspaceGroupId);
+      }
       if (item.kind === "workspace" && target.kind === "position") {
         // Saves the displayed order (pinned rows excluded), which also drops archived workspaces.
-        const keys = cappedProjects.get(item.projectKey)?.keys ?? [];
+        const data = projectLayout.get(item.projectKey);
+        const keys = !data
+          ? []
+          : item.workspaceGroupId
+            ? (data.groups.find((entry) => entry.group.id === item.workspaceGroupId)?.keys ?? [])
+            : data.ungrouped.keys;
         void setProjectOrder(
           item.projectKey,
           mergeVisibleOrder(fullProjectOrder(item.projectKey), moveKey(keys, item.key, target.index)),
         );
       }
+      if (item.kind === "workspaceGroup" && target.kind === "position") {
+        const visibleIds = (projectLayout.get(item.projectKey)?.groups ?? []).map((entry) => entry.group.id);
+        const merged = mergeVisibleOrder(
+          workspaceGroupsDoc.groups.map((entry) => entry.id),
+          moveKey(visibleIds, item.id, target.index),
+        );
+        void reorderWorkspaceGroup(item.id, merged.indexOf(item.id));
+      }
+      if (item.kind === "projectPinned" && target.kind === "position") {
+        const keys = projectLayout.get(item.projectKey)?.pinnedKeys ?? [];
+        void groupPins.setProjectPinOrder(mergeVisibleOrder(groupPins.projectKeys, moveKey(keys, item.key, target.index)));
+      }
       if (item.kind === "pinned" && target.kind === "position") {
         const keys = pinned.map((reference) => reference.key);
         void setPinnedOrder(mergeVisibleOrder(fullPinnedOrder(), moveKey(keys, item.key, target.index)));
+      }
+      if (item.kind === "groupPinned" && target.kind === "position") {
+        const keys = (groupPinnedByGroup.get(item.groupId) ?? []).map((reference) => reference.key);
+        void groupPins.setGroupPinOrder(mergeVisibleOrder(groupPins.keys, moveKey(keys, item.key, target.index)));
       }
       if (item.kind === "group" && target.kind === "position") {
         // The index is among visible groups; place the group among all groups, hidden ones keeping their places.
@@ -1022,18 +1276,32 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
         if (!key) return null;
         if (pinned.some((reference) => reference.key === key)) return { kind: "pinned" };
         if (grouping === "project") {
+          for (const [groupId, items] of groupPinnedByGroup) {
+            if (!items.some((reference) => reference.key === key)) continue;
+            const group = groupsDoc.groups.find((entry) => entry.id === groupId) ?? null;
+            const parent = group ? parentOf(groupsDoc, group) : null;
+            return { kind: "groupPinned", groupIds: [group, parent].flatMap((entry) => (entry ? [entry.id] : [])) };
+          }
           const project = projects.find((entry) => entry.items.some((reference) => reference.key === key));
           if (!project) return null;
           const projectKey = String(project.key);
           // The project's group and, for a subgroup, its parent group.
           const group = groupOfProject(groupsDoc, projectKey);
           const parent = group ? parentOf(groupsDoc, group) : null;
-          return { kind: "project", projectKey, groupIds: [group, parent].flatMap((entry) => (entry ? [entry.id] : [])) };
+          const workspaceGroupId = groupPins.projectPinnedSet.has(key)
+            ? null
+            : (workspaceGroupOf(workspaceGroupsDoc, projectKey, key)?.id ?? null);
+          return {
+            kind: "project",
+            projectKey,
+            groupIds: [group, parent].flatMap((entry) => (entry ? [entry.id] : [])),
+            workspaceGroupId,
+          };
         }
         const section = flatSections.find((entry) => entry.items.some((reference) => reference.key === key));
         return section ? { kind: "section", sectionKey: section.key } : null;
       },
-    [pinned, grouping, projects, groupsDoc, flatSections],
+    [pinned, grouping, groupPinnedByGroup, projects, groupsDoc, groupPins.projectPinnedSet, workspaceGroupsDoc, flatSections],
   );
   const activeSpot = spotOf(activeKey);
   /** Every section the list shows now, for the header's collapse-all button. */
@@ -1045,18 +1313,21 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
       return {
         groups: [],
         projects: [],
+        workspaceGroups: [],
         sections: flatSections.map((section) => section.key),
         pinned: pinnedShowing,
       };
     return {
-      // Subgroups too: expanding a group must not leave a folded subgroup inside it. Only shown ones, so a
-      // search does not fold subgroups it hides.
+      // Subgroups and workspace groups too: expanding all must not leave folded children inside.
       groups: visibleGroups.flatMap((group) => [group.id, ...visibleSubgroups(group.id).map((subgroup) => subgroup.id)]),
       projects: projects.map((project) => String(project.key)),
+      workspaceGroups: projects.flatMap((project) =>
+        (projectLayout.get(String(project.key))?.groups ?? []).map((entry) => entry.group.id),
+      ),
       sections: [],
       pinned: pinnedShowing,
     };
-  }, [grouping, visibleGroups, groupsDoc, projects, filtered, flatSections, pinned]);
+  }, [grouping, visibleGroups, groupsDoc, projects, projectLayout, filtered, flatSections, pinned]);
   /**
    * What the list draws at its top level: groups and ungrouped projects, or status and label sections.
    * Folded groups hide their projects, so those do not decide whether everything on screen is folded.
@@ -1085,19 +1356,35 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
   const collapsedParents = (spot: WorkspaceSpot | null): CollapsedParents | null => {
     if (!spot) return null;
     if (spot.kind === "pinned") return pinnedCollapsed ? { pinned: true } : null;
+    if (spot.kind === "groupPinned") {
+      const groups = spot.groupIds.filter((id) => isCollapsed("groups", id));
+      return groups.length > 0 ? { groups } : null;
+    }
     if (spot.kind === "section")
       return isCollapsed("sections", spot.sectionKey) ? { sections: [spot.sectionKey] } : null;
     const groups = spot.groupIds.filter((id) => isCollapsed("groups", id));
     const projectIds = isCollapsed("projects", spot.projectKey) ? [spot.projectKey] : [];
-    return groups.length > 0 || projectIds.length > 0 ? { groups, projects: projectIds } : null;
+    const workspaceGroups =
+      spot.workspaceGroupId && isCollapsed("workspaceGroups", spot.workspaceGroupId) ? [spot.workspaceGroupId] : [];
+    return groups.length > 0 || projectIds.length > 0 || workspaceGroups.length > 0
+      ? { groups, projects: projectIds, workspaceGroups }
+      : null;
   };
   const activeCollapsed = collapsedParents(activeSpot);
   const latestCollapsed = collapsedParents(latestSpot);
-  /** The project or section key whose cap hides the latest row behind "Show more"; null when it is not capped out. */
+  /** The project, workspace group, or section key whose cap hides the latest row behind "Show more"; null when not capped out. */
   const latestCappedBy = ((): string | null => {
     if (!latestKey || !latestSpot) return null;
-    if (latestSpot.kind === "project")
-      return cappedProjects.get(latestSpot.projectKey)?.keys.includes(latestKey) === false ? latestSpot.projectKey : null;
+    if (latestSpot.kind === "project") {
+      if (groupPins.projectPinnedSet.has(latestKey)) return null;
+      const data = projectLayout.get(latestSpot.projectKey);
+      if (!data) return null;
+      if (latestSpot.workspaceGroupId) {
+        const wg = data.groups.find((entry) => entry.group.id === latestSpot.workspaceGroupId);
+        return wg && !wg.keys.includes(latestKey) ? `wg:${latestSpot.workspaceGroupId}` : null;
+      }
+      return !data.ungrouped.keys.includes(latestKey) ? latestSpot.projectKey : null;
+    }
     if (latestSpot.kind === "section") {
       const capped = cappedSections.get(latestSpot.sectionKey);
       return capped && !capped.visible.some((reference) => reference.key === latestKey) ? latestSpot.sectionKey : null;
@@ -1152,6 +1439,11 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
   /** Workspace groups are keyed by the project ref key. */
   const projectRefs = useMemo(() => new Map(allProjects.map((reference) => [reference.key, reference])), [allProjects]);
   const metrics = useMemo(() => densityMetrics(settings), [settings]);
+  /**
+   * Nested content shift. At large indentation a child's chevron lines up with its group's icon (after the
+   * group's chevron and gap); smaller indentation options shrink the step in proportion.
+   */
+  const nestIndent = Math.round((metrics.primaryFontSize + HEADING_GAP) * metrics.indentScale);
   const hostLabel = (hostId: string) => hostLabels.get(hostId) ?? hostId;
   const renderProject = (
     project: (typeof projects)[number],
@@ -1162,19 +1454,75 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
     const key = String(project.key);
     const title = project.title ?? key;
     const collapsed = isCollapsed("projects", key);
-    const capped = cappedProjects.get(key) ?? { items: project.items, keys: [], hidden: 0 };
-    /** Top is the row nearest the project name: the first one the section shows, or the raw first when the age cap hides them all. */
-    const topRef = capped.items[0] ?? project.items[0] ?? null;
+    const data = projectLayout.get(key) ?? {
+      pinned: [],
+      pinnedKeys: [],
+      groups: [],
+      ungrouped: { all: project.items, visible: project.items, keys: [], hidden: 0 },
+    };
+    const firstGroupEntry = data.groups.find((entry) => entry.visible.length > 0 || entry.all.length > 0);
+    /** Top is the row nearest the project name: first project pin, else first workspace group row, else first ungrouped row. */
+    const topRef =
+      data.pinned[0] ??
+      firstGroupEntry?.visible[0] ??
+      firstGroupEntry?.all[0] ??
+      data.ungrouped.visible[0] ??
+      project.items[0] ??
+      null;
+    const topWgId =
+      topRef && !groupPins.projectPinnedSet.has(topRef.key)
+        ? (workspaceGroupOf(workspaceGroupsDoc, key, topRef.key)?.id ?? null)
+        : null;
     const onOpenTop = topRef
       ? () => {
           navigation.openWorkspace(topRef);
-          // Always unfold: opening a row inside a folded project would hide what just opened.
-          if (collapsed) void viewCollapse.expand({ projects: [key] });
+          // Always unfold: opening a row inside a folded project or workspace group would hide what just opened.
+          const expandTargets: CollapsedParents = {};
+          if (collapsed) expandTargets.projects = [key];
+          if (topWgId && isCollapsed("workspaceGroups", topWgId)) expandTargets.workspaceGroups = [topWgId];
+          if (expandTargets.projects || expandTargets.workspaceGroups) void viewCollapse.expand(expandTargets);
         }
       : null;
     const item: DragItem = { kind: "project", key, groupId };
     const projectRef = projectRefs.get(key) ?? null;
-    const rowDrag = manualSort;
+    // Allow dragging workspaces whenever Manual order is on OR the project has workspace groups to drag into/out of.
+    const rowDrag = manualSort || data.groups.length > 0;
+    const wgRowIndent = metrics.rowIndent + Math.max(10, nestIndent);
+    const renderRegularRow = (reference: WorkspaceRef, workspaceGroupId: string | null, indent?: number) => {
+      const row = (
+        <WorkspaceRow
+          key={reference.key}
+          reference={reference}
+          active={active.workspace?.key === reference.key}
+          activeAgentKey={active.agent?.key ?? null}
+          navigation={navigation}
+          theme={theme}
+          settings={settings}
+          indent={indent}
+          pressProps={rowDrag ? pressProps : undefined}
+          onMenu={setMenuFor}
+        />
+      );
+      const tracked = {
+        active: activeSpot?.kind === "project" && activeSpot.projectKey === key && reference.key === activeKey,
+        latest: latestSpot?.kind === "project" && latestSpot.projectKey === key && reference.key === latestKey,
+      };
+      if (!rowDrag) return trackRow(row, reference.key, tracked);
+      const rowItem: DragItem = { kind: "workspace", key: reference.key, projectKey: key, groupId, workspaceGroupId };
+      return (
+        <DragBlock
+          key={reference.key}
+          drag={drag}
+          lifted={drag.isDragging(rowItem)}
+          onLayout={drag.onWorkspaceLayout(reference.key)}
+          theme={theme}
+        >
+          <DragHandle drag={drag} item={rowItem}>
+            {trackRow(row, reference.key, tracked)}
+          </DragHandle>
+        </DragBlock>
+      );
+    };
     const header = (
       <ProjectHeader
         title={title}
@@ -1199,13 +1547,15 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
         lineHeight={metrics.primaryLineHeight}
       />
     );
-    const body = collapsed ? null : project.items.length === 0 ? (
+    const hasAfterPinned = data.groups.length > 0 || data.ungrouped.visible.length > 0;
+    const body = collapsed ? null : project.items.length === 0 && data.groups.length === 0 ? (
       projectRef ? (
         <NewWorkspaceRow onPress={() => navigation.openProject(projectRef)} theme={theme} metrics={metrics} />
       ) : null
     ) : (
       <>
-        {capped.items.map((reference) => {
+        {data.pinned.map((reference, rowIndex) => {
+          const rowItem: DragItem = { kind: "projectPinned", key: reference.key, projectKey: key, groupId };
           const row = (
             <WorkspaceRow
               key={reference.key}
@@ -1215,7 +1565,8 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
               navigation={navigation}
               theme={theme}
               settings={settings}
-              pressProps={rowDrag ? pressProps : undefined}
+              pinBadge="project"
+              pressProps={pressProps}
               onMenu={setMenuFor}
             />
           );
@@ -1223,24 +1574,137 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
             active: activeSpot?.kind === "project" && activeSpot.projectKey === key && reference.key === activeKey,
             latest: latestSpot?.kind === "project" && latestSpot.projectKey === key && reference.key === latestKey,
           };
-          if (!rowDrag) return trackRow(row, reference.key, tracked);
-          const rowItem: DragItem = { kind: "workspace", key: reference.key, projectKey: key, groupId };
+          const showDivider = rowIndex === data.pinned.length - 1 && hasAfterPinned;
+          return (
+            <Fragment key={reference.key}>
+              <DragBlock
+                drag={drag}
+                lifted={drag.isDragging(rowItem)}
+                onLayout={drag.onWorkspaceLayout(reference.key)}
+                theme={theme}
+              >
+                <DragHandle drag={drag} item={rowItem}>
+                  {trackRow(row, reference.key, tracked)}
+                </DragHandle>
+              </DragBlock>
+              {showDivider ? (
+                <View
+                  style={{
+                    height: 1,
+                    backgroundColor: theme.colors.border,
+                    marginLeft: metrics.rowIndent,
+                    marginRight: 12,
+                    marginVertical: 2,
+                    opacity: 0.45,
+                  }}
+                />
+              ) : null}
+            </Fragment>
+          );
+        })}
+        {data.groups.map((entry) => {
+          const wgCollapsed = isCollapsed("workspaceGroups", entry.group.id);
+          const wgItem: DragItem = { kind: "workspaceGroup", id: entry.group.id, projectKey: key, groupId };
           return (
             <DragBlock
-              key={reference.key}
+              key={`wg:${entry.group.id}`}
               drag={drag}
-              lifted={drag.isDragging(rowItem)}
-              onLayout={drag.onWorkspaceLayout(reference.key)}
+              lifted={drag.isDragging(wgItem)}
+              raised={drag.containsDraggedInWorkspaceGroup(entry.group.id)}
+              onLayout={drag.onWorkspaceGroupLayout(entry.group.id)}
               theme={theme}
             >
-              <DragHandle drag={drag} item={rowItem}>
-                {trackRow(row, reference.key, tracked)}
+              <DragHandle drag={drag} item={wgItem}>
+                <WorkspaceGroupHeader
+                  group={entry.group}
+                  collapsed={wgCollapsed}
+                  count={entry.all.length}
+                  status={wgCollapsed ? mostUrgent(entry.all, indicators) : null}
+                  indent={metrics.rowIndent}
+                  onToggle={() => void toggle("workspaceGroups", entry.group.id)}
+                  onMenu={() => setWorkspaceGroupMenuId(entry.group.id)}
+                  pressProps={pressProps}
+                  theme={theme}
+                  fontSize={metrics.secondaryFontSize}
+                  lineHeight={metrics.secondaryLineHeight}
+                />
               </DragHandle>
+              {wgCollapsed ? null : (
+                <View onLayout={drag.onWorkspaceGroupBodyLayout(entry.group.id)}>
+                  {entry.all.length === 0 ? (
+                    <View
+                      style={{
+                        minHeight: metrics.rowMinHeight,
+                        marginLeft: wgRowIndent,
+                        marginRight: 12,
+                        marginVertical: 3,
+                        borderRadius: 6,
+                        borderWidth: 1,
+                        borderStyle: "dashed",
+                        borderColor: theme.colors.border,
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          color: theme.colors.foregroundMuted,
+                          fontSize: metrics.secondaryFontSize,
+                          lineHeight: metrics.secondaryLineHeight,
+                        }}
+                      >
+                        {t("empty.projectGroup")}
+                      </Text>
+                    </View>
+                  ) : (
+                    <>
+                      {entry.visible.map((reference) => renderRegularRow(reference, entry.group.id, wgRowIndent))}
+                      {entry.hidden > 0 ? (
+                        <ShowMoreRow
+                          count={entry.hidden}
+                          onPress={() => reveal.revealSection(`wg:${entry.group.id}`)}
+                          theme={theme}
+                          metrics={{ ...metrics, rowIndent: wgRowIndent }}
+                        />
+                      ) : null}
+                    </>
+                  )}
+                </View>
+              )}
             </DragBlock>
           );
         })}
-        {capped.hidden > 0 ? (
-          <ShowMoreRow count={capped.hidden} onPress={() => reveal.revealSection(key)} theme={theme} metrics={metrics} />
+        {data.ungrouped.visible.map((reference) => renderRegularRow(reference, null))}
+        {drag.dragging?.kind === "workspace" &&
+        drag.dragging.projectKey === key &&
+        drag.dragging.workspaceGroupId !== null &&
+        data.ungrouped.visible.length === 0 ? (
+          // Drop zone for ungrouping a workspace when the project has no ungrouped rows yet.
+          <View
+            style={{
+              minHeight: metrics.rowMinHeight,
+              marginLeft: metrics.rowIndent,
+              marginRight: 12,
+              marginVertical: 4,
+              borderRadius: 6,
+              borderWidth: 1,
+              borderStyle: "dashed",
+              borderColor: theme.colors.border,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Text style={{ color: theme.colors.foregroundMuted, fontSize: metrics.secondaryFontSize, lineHeight: metrics.secondaryLineHeight }}>
+              {t("common.ungrouped")}
+            </Text>
+          </View>
+        ) : null}
+        {data.ungrouped.hidden > 0 ? (
+          <ShowMoreRow count={data.ungrouped.hidden} onPress={() => reveal.revealSection(key)} theme={theme} metrics={metrics} />
+        ) : null}
+        {project.items.length === 0 && projectRef ? (
+          <NewWorkspaceRow onPress={() => navigation.openProject(projectRef)} theme={theme} metrics={metrics} />
         ) : null}
       </>
     );
@@ -1291,14 +1755,99 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
       </Text>
     </View>
   );
-  /**
-   * Nested content shift. At large indentation a child's chevron lines up with its group's icon (after the
-   * group's chevron and gap); smaller indentation options shrink the step in proportion.
-   */
-  const nestIndent = Math.round((metrics.primaryFontSize + HEADING_GAP) * metrics.indentScale);
-  /** A subgroup inside its group body: heading (draggable among its siblings, not sticky yet), then its projects. */
+  /** Pinned workspaces inside a group or subgroup, rendered above its subgroups and projects. */
+  const renderGroupPinned = (group: Group, hasFollowing: boolean) => {
+    const items = groupPinnedByGroup.get(group.id);
+    if (!items || items.length === 0) return null;
+    const tint = group.color ? groupColorValue(group.color, theme) : theme.colors.foregroundMuted;
+    const draggingHere = drag.dragging?.kind === "groupPinned" && drag.dragging.groupId === group.id;
+    return (
+      <View
+        onLayout={drag.onGroupPinnedSectionLayout(group.id)}
+        style={draggingHere ? { zIndex: 10, paddingBottom: 4 } : { paddingBottom: 4 }}
+      >
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: HEADING_GAP,
+            paddingLeft: HEADING_INSET,
+            paddingRight: 8 + HEADING_BUTTON + 2,
+            paddingTop: 6,
+            paddingBottom: 2,
+          }}
+        >
+          <Icon name="Pin" color={tint} size={metrics.secondaryFontSize} />
+          <Text
+            numberOfLines={1}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              color: tint,
+              fontSize: metrics.secondaryFontSize,
+              lineHeight: metrics.secondaryLineHeight,
+              fontWeight: "600",
+            }}
+          >
+            {t("pinned.title")}
+          </Text>
+          <CountColumn count={items.length} theme={theme} />
+        </View>
+        <View onLayout={drag.onGroupPinnedListLayout(group.id)}>
+          {items.map((reference) => {
+            const item: DragItem = { kind: "groupPinned", key: reference.key, groupId: group.id };
+            return (
+              <DragBlock
+                key={reference.key}
+                drag={drag}
+                lifted={drag.isDragging(item)}
+                onLayout={drag.onGroupPinnedLayout(reference.key)}
+                theme={theme}
+              >
+                <DragHandle drag={drag} item={item}>
+                  {trackRow(
+                    <WorkspaceRow
+                      reference={reference}
+                      active={active.workspace?.key === reference.key}
+                      activeAgentKey={active.agent?.key ?? null}
+                      navigation={navigation}
+                      theme={theme}
+                      settings={settings}
+                      pinned
+                      indent={metrics.rowIndent}
+                      pressProps={pressProps}
+                      onMenu={setMenuFor}
+                    />,
+                    reference.key,
+                    {
+                      active: activeSpot?.kind === "groupPinned" && reference.key === activeKey,
+                      latest: latestSpot?.kind === "groupPinned" && reference.key === latestKey,
+                    },
+                  )}
+                </DragHandle>
+              </DragBlock>
+            );
+          })}
+        </View>
+        {hasFollowing ? (
+          <View
+            style={{
+              height: 1,
+              backgroundColor: theme.colors.border,
+              marginLeft: HEADING_INSET,
+              marginRight: 12,
+              marginTop: 4,
+              opacity: 0.6,
+            }}
+          />
+        ) : null}
+      </View>
+    );
+  };
+  /** A subgroup inside its group body: heading (draggable among its siblings, not sticky yet), then its pinned rows and projects. */
   const renderSubgroup = (subgroup: Group, parentId: string, index: number) => {
     const members = membersOf(subgroup.id);
+    const subPinned = groupPinnedByGroup.get(subgroup.id) ?? [];
     const collapsed = isCollapsed("groups", subgroup.id);
     const item: DragItem = { kind: "subgroup", id: subgroup.id, parentId };
     return (
@@ -1315,7 +1864,7 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
             group={subgroup}
             collapsed={collapsed}
             count={members.length}
-            status={collapsed ? mostUrgent(members.flatMap((project) => project.items), indicators) : null}
+            status={collapsed ? mostUrgent([...subPinned, ...members.flatMap((project) => project.items)], indicators) : null}
             tight={index === 0}
             onToggle={() => void toggle("groups", subgroup.id)}
             onMenu={() => setGroupMenuId(subgroup.id)}
@@ -1325,9 +1874,12 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
             lineHeight={metrics.primaryLineHeight}
           />
         </DragHandle>
-        {collapsed ? null : members.length > 0 ? (
+        {collapsed ? null : members.length > 0 || subPinned.length > 0 ? (
           <View onLayout={drag.onSubgroupBodyLayout(subgroup.id)} style={{ paddingLeft: nestIndent }}>
-            {members.map((project, memberIndex) => renderProject(project, memberIndex, subgroup.id, multiHost))}
+            {renderGroupPinned(subgroup, members.length > 0)}
+            {members.map((project, memberIndex) =>
+              renderProject(project, (subPinned.length > 0 ? 1 : 0) + memberIndex, subgroup.id, multiHost),
+            )}
           </View>
         ) : (
           emptyGroup
@@ -1338,6 +1890,11 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
   const sections: ReactNode[] = visibleGroups.map((group) => {
     const members = membersOf(group.id);
     const subgroups = visibleSubgroups(group.id);
+    const directPinned = groupPinnedByGroup.get(group.id) ?? [];
+    const allGroupPinned = [
+      ...directPinned,
+      ...subgroupsOf(groupsDoc, group.id).flatMap((subgroup) => groupPinnedByGroup.get(subgroup.id) ?? []),
+    ];
     /** Counts and the status dot roll up through subgroups. */
     const allMembers = allMembersOf(group.id);
     const collapsed = isCollapsed("groups", group.id);
@@ -1361,7 +1918,7 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
             group={group}
             collapsed={collapsed}
             count={allMembers.length}
-            status={collapsed ? mostUrgent(allMembers.flatMap((project) => project.items), indicators) : null}
+            status={collapsed ? mostUrgent([...allGroupPinned, ...allMembers.flatMap((project) => project.items)], indicators) : null}
             onToggle={() => void toggle("groups", group.id)}
             onMenu={() => setGroupMenuId(group.id)}
             pressProps={pressProps}
@@ -1370,11 +1927,16 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
             lineHeight={metrics.primaryLineHeight}
           />
         </DragHandle>
-        {collapsed ? null : members.length > 0 || subgroups.length > 0 ? (
+        {collapsed ? null : members.length > 0 || subgroups.length > 0 || directPinned.length > 0 ? (
           // Shift nested subgroups and projects so their chevron lines up with the group icon.
           <View onLayout={drag.onGroupBodyLayout(group.id)} style={{ paddingLeft: nestIndent }}>
-            {subgroups.map((subgroup, index) => renderSubgroup(subgroup, group.id, index))}
-            {members.map((project, index) => renderProject(project, subgroups.length + index, group.id, multiHost))}
+            {renderGroupPinned(group, subgroups.length > 0 || members.length > 0)}
+            {subgroups.map((subgroup, index) =>
+              renderSubgroup(subgroup, group.id, directPinned.length > 0 ? index + 1 : index),
+            )}
+            {members.map((project, index) =>
+              renderProject(project, (directPinned.length > 0 ? 1 : 0) + subgroups.length + index, group.id, multiHost),
+            )}
           </View>
         ) : (
           emptyGroup
@@ -1383,6 +1945,7 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
     );
   });
   const menuGroup = groupsDoc.groups.find((group) => group.id === groupMenuId) ?? null;
+  const menuWorkspaceGroup = workspaceGroupsDoc.groups.find((group) => group.id === workspaceGroupMenuId) ?? null;
   const menuGroupParent = menuGroup ? parentOf(groupsDoc, menuGroup) : null;
   const menuGroupProjects = menuGroup
     ? (menuGroupParent ? membersOf(menuGroup.id) : allMembersOf(menuGroup.id)).map((project) => String(project.key))
@@ -1540,6 +2103,13 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
                             navigation={navigation}
                             theme={theme}
                             settings={settings}
+                            pinBadge={
+                              groupPins.groupPinnedSet.has(reference.key)
+                                ? "group"
+                                : groupPins.projectPinnedSet.has(reference.key)
+                                  ? "project"
+                                  : null
+                            }
                             onMenu={setMenuFor}
                           />,
                           reference.key,
@@ -1658,6 +2228,10 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
         <ProjectMenuModal
           project={projectMenu}
           onNewWorkspace={(reference) => navigation.openProject(reference)}
+          onNewWorkspaceGroup={(target) => {
+            setProjectMenu(null);
+            setEditingWorkspaceGroup({ mode: "create", projectKey: target.key });
+          }}
           onEdit={(target) => {
             setProjectMenu(null);
             setEditingAppearance({ kind: "project", project: target });
@@ -1671,6 +2245,20 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
             setArchivingMany(target);
           }}
           onClose={() => setProjectMenu(null)}
+          theme={theme}
+        />
+        <WorkspaceGroupEditorModal
+          target={editingWorkspaceGroup}
+          onClose={() => setEditingWorkspaceGroup(null)}
+          theme={theme}
+        />
+        <WorkspaceGroupMenuModal
+          group={menuWorkspaceGroup}
+          onEdit={(group) => {
+            setWorkspaceGroupMenuId(null);
+            setEditingWorkspaceGroup({ mode: "edit", group });
+          }}
+          onClose={() => setWorkspaceGroupMenuId(null)}
           theme={theme}
         />
         <MoveProjectModal
@@ -1727,7 +2315,15 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
           onClose={() => setEditingAppearance(null)}
           theme={theme}
         />
-        <WorkspaceActionsModal reference={menuFor} onClose={() => setMenuFor(null)} theme={theme} />
+        <WorkspaceActionsModal
+          reference={menuFor}
+          onNewWorkspaceGroup={(projectKey, workspaceKey) => {
+            setMenuFor(null);
+            setEditingWorkspaceGroup({ mode: "create", projectKey, initialWorkspaceKey: workspaceKey });
+          }}
+          onClose={() => setMenuFor(null)}
+          theme={theme}
+        />
       </View>
     </WorkspaceDescriptorFeed>
   );

@@ -119,7 +119,9 @@
     "expandAll": "모든 섹션 펼치기",
     "showAgents_one": "{{name}}에서 실행 중인 에이전트 {{count}}개 보기",
     "showAgents_other": "{{name}}에서 실행 중인 에이전트 {{count}}개 보기",
-    "openAgent": "에이전트 {{name}} 열기"
+    "openAgent": "에이전트 {{name}} 열기",
+    "pinnedInGroup": "그룹에 고정됨",
+    "pinnedInProject": "프로젝트에 고정됨"
   },
   "pinned": {
     "title": "고정됨",
@@ -129,17 +131,23 @@
     "title": "일치하는 워크스페이스 없음",
     "hint": "사이드바 필터를 변경하거나 지우면 워크스페이스가 표시됩니다.",
     "clear": "필터 지우기",
-    "group": "아직 프로젝트 없음"
+    "group": "아직 프로젝트 없음",
+    "projectGroup": "아직 워크스페이스 없음"
   },
   "workspaceMenu": {
     "fallbackTitle": "워크스페이스",
     "renameTitle": "워크스페이스 이름 변경",
+    "moveToGroupTitle": "그룹으로 이동",
     "archiveTitle": "워크스페이스 보관",
     "copyBranch": "브랜치 이름 복사",
     "copiedBranch": "브랜치 이름을 복사했습니다",
     "rename": "이름 변경",
-    "pin": "고정",
-    "unpin": "고정 해제",
+    "pinInGroup": "{{name}}에 고정",
+    "unpinFromGroup": "{{name}}에서 고정 해제",
+    "pinInProject": "프로젝트에 고정",
+    "unpinFromProject": "프로젝트에서 고정 해제",
+    "pinGlobally": "전체 고정",
+    "unpinGlobally": "전체 고정 해제",
     "labels": "레이블",
     "archive": "보관",
     "archiveEllipsis": "보관…",
@@ -163,10 +171,12 @@
     "deleteSubgroupTitle": "하위 그룹 삭제",
     "deleteGroupConfirm": "{{name}}을(를) 삭제할까요? 프로젝트는 그룹 없음이 됩니다. 워크스페이스에는 영향이 없습니다.",
     "deleteGroupWithSubgroupsConfirm": "{{name}}을(를) 삭제할까요? 하위 그룹은 최상위 그룹이 되고 이 그룹의 프로젝트는 그룹 없음이 됩니다. 워크스페이스에는 영향이 없습니다.",
-    "deleteSubgroupConfirm": "{{name}}을(를) 삭제할까요? 프로젝트는 {{parent}}(으)로 이동합니다. 워크스페이스에는 영향이 없습니다."
+    "deleteSubgroupConfirm": "{{name}}을(를) 삭제할까요? 프로젝트는 {{parent}}(으)로 이동합니다. 워크스페이스에는 영향이 없습니다.",
+    "deleteProjectGroupConfirm": "{{name}}을(를) 삭제할까요? 워크스페이스는 프로젝트에 그대로 유지됩니다."
   },
   "projectMenu": {
     "fallbackTitle": "프로젝트",
+    "newGroup": "새 그룹…",
     "editProject": "프로젝트 편집…",
     "editTitle": "{{name}} 편집",
     "archiveWorkspaces": "워크스페이스 보관…"
@@ -182,6 +192,8 @@
     "newSubgroup": "새 하위 그룹",
     "editGroup": "그룹 편집",
     "editSubgroup": "하위 그룹 편집",
+    "newProjectGroup": "새 프로젝트 그룹",
+    "editProjectGroup": "프로젝트 그룹 편집",
     "name": "이름",
     "groupName": "그룹 이름",
     "color": "색상",

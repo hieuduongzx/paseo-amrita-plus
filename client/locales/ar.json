@@ -131,7 +131,9 @@
     "showAgents_few": "عرض {{count}} وكلاء قيد التشغيل في مساحة العمل {{name}}",
     "showAgents_many": "عرض {{count}} وكيلًا قيد التشغيل في مساحة العمل {{name}}",
     "showAgents_other": "عرض {{count}} وكيل قيد التشغيل في مساحة العمل {{name}}",
-    "openAgent": "فتح الوكيل {{name}}"
+    "openAgent": "فتح الوكيل {{name}}",
+    "pinnedInGroup": "مثبّت في المجموعة",
+    "pinnedInProject": "مثبّت في المشروع"
   },
   "pinned": {
     "title": "المثبّتة",
@@ -141,17 +143,23 @@
     "title": "لا توجد مساحات عمل مطابقة",
     "hint": "غيّر عوامل تصفية الشريط الجانبي أو امسحها لعرض مساحات العمل.",
     "clear": "مسح عوامل التصفية",
-    "group": "لا توجد مشاريع بعد"
+    "group": "لا توجد مشاريع بعد",
+    "projectGroup": "لا توجد مساحات عمل بعد"
   },
   "workspaceMenu": {
     "fallbackTitle": "مساحة العمل",
     "renameTitle": "إعادة تسمية مساحة العمل",
+    "moveToGroupTitle": "نقل إلى مجموعة",
     "archiveTitle": "أرشفة مساحة العمل",
     "copyBranch": "نسخ اسم الفرع",
     "copiedBranch": "تم نسخ اسم الفرع",
     "rename": "إعادة تسمية",
-    "pin": "تثبيت",
-    "unpin": "إلغاء التثبيت",
+    "pinInGroup": "تثبيت في {{name}}",
+    "unpinFromGroup": "إلغاء التثبيت من {{name}}",
+    "pinInProject": "تثبيت في المشروع",
+    "unpinFromProject": "إلغاء التثبيت من المشروع",
+    "pinGlobally": "تثبيت عام",
+    "unpinGlobally": "إلغاء التثبيت العام",
     "labels": "التسميات",
     "archive": "أرشفة",
     "archiveEllipsis": "أرشفة…",
@@ -175,10 +183,12 @@
     "deleteSubgroupTitle": "حذف المجموعة الفرعية",
     "deleteGroupConfirm": "حذف {{name}}؟ ستصبح مشاريعها بلا مجموعة. لن تتأثر مساحات العمل.",
     "deleteGroupWithSubgroupsConfirm": "حذف {{name}}؟ ستصبح مجموعاتها الفرعية مجموعات رئيسية، وستصبح مشاريعها بلا مجموعة. لن تتأثر مساحات العمل.",
-    "deleteSubgroupConfirm": "حذف {{name}}؟ ستنتقل مشاريعها إلى {{parent}}. لن تتأثر مساحات العمل."
+    "deleteSubgroupConfirm": "حذف {{name}}؟ ستنتقل مشاريعها إلى {{parent}}. لن تتأثر مساحات العمل.",
+    "deleteProjectGroupConfirm": "حذف {{name}}؟ ستبقى مساحات العمل داخل المشروع."
   },
   "projectMenu": {
     "fallbackTitle": "المشروع",
+    "newGroup": "مجموعة جديدة…",
     "editProject": "تعديل المشروع…",
     "editTitle": "تعديل {{name}}",
     "archiveWorkspaces": "أرشفة مساحات العمل…"
@@ -194,6 +204,8 @@
     "newSubgroup": "مجموعة فرعية جديدة",
     "editGroup": "تعديل المجموعة",
     "editSubgroup": "تعديل المجموعة الفرعية",
+    "newProjectGroup": "مجموعة مشروع جديدة",
+    "editProjectGroup": "تعديل مجموعة المشروع",
     "name": "الاسم",
     "groupName": "اسم المجموعة",
     "color": "اللون",

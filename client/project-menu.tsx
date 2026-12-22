@@ -59,6 +59,7 @@ function ProjectItems({
 export function ProjectMenuModal({
   project,
   onNewWorkspace,
+  onNewWorkspaceGroup,
   onEdit,
   onMove,
   onArchiveMany,
@@ -67,6 +68,8 @@ export function ProjectMenuModal({
 }: {
   project: ProjectMenuTarget | null;
   onNewWorkspace(reference: ProjectRef): void;
+  /** Opens the editor to create a workspace group inside this project. */
+  onNewWorkspaceGroup(project: ProjectTarget): void;
   /** Opens the Sidebar+ project appearance editor (icon and color). */
   onEdit(project: ProjectTarget): void;
   onMove(project: ProjectTarget): void;
@@ -125,6 +128,13 @@ export function ProjectMenuModal({
             {project.ref ? (
               <View style={{ height: 1, backgroundColor: theme.colors.border, marginVertical: 6 }} />
             ) : null}
+            <MenuItem
+              label={t("projectMenu.newGroup")}
+              icon="FolderPlus"
+              disabled={busy}
+              onPress={() => onNewWorkspaceGroup({ key: project.key, title: project.title })}
+              theme={theme}
+            />
             <MenuItem
               label={t("projectMenu.editProject")}
               icon="Pencil"
