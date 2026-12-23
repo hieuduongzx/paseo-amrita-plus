@@ -24,6 +24,20 @@ export function useRunningAgentCount(reference: WorkspaceRef, enabled: boolean):
   return useAgents({ hosts, where }).length;
 }
 
+/** Main agents (chats without a parent) in a workspace. Background helpers are left out. */
+export function useMainAgentCount(reference: WorkspaceRef, enabled: boolean): number {
+  const hosts = useMemo(() => [reference.hostId], [reference.hostId]);
+  const where = useMemo(
+    () =>
+      enabled
+        ? (agent: PluginAgentSnapshot) =>
+            agent.workspace.key === reference.key && !agent.background && agent.parentAgentId === null
+        : () => false,
+    [enabled, reference.key],
+  );
+  return useAgents({ hosts, where }).length;
+}
+
 /** Sub-agents in a workspace, finished ones included, until they are archived. Background helpers are left out. */
 export function useSubagentCount(reference: WorkspaceRef, enabled: boolean, runningOnly = false): number {
   const hosts = useMemo(() => [reference.hostId], [reference.hostId]);

@@ -9,7 +9,7 @@ import { CountChip } from "./count-chip";
 import { useT } from "./i18n";
 import { useLabelFieldValues } from "./label-fields";
 import { usePullRequestFieldValues } from "./pull-request-fields";
-import { useRunningAgentCount, useSubagentCount } from "./running-agents";
+import { useMainAgentCount, useRunningAgentCount, useSubagentCount } from "./running-agents";
 import { useServiceFieldValues } from "./service-fields";
 import { STATUS_SLOT_SIZE, StatusIndicator } from "./status-indicator";
 import { lastActivityText, selectSnapshotFields, snapshotFieldText, useMinuteNow } from "./snapshot-fields";
@@ -25,6 +25,8 @@ export type RowFieldValues = Partial<Record<RowField, ReactNode | null>>;
 
 const EMPTY_VALUES: RowFieldValues = {};
 const DOT_GAP = 8;
+/** The sub-agents arrow, left of the status dot. */
+const ARROW_WIDTH = 14;
 const PADDING = 12;
 const ROW_INSET_X = 4;
 /** The row ⋯ button always shows, on every platform. */
@@ -196,7 +198,9 @@ export const WorkspaceRow = memo(function WorkspaceRow({
   const runningSubagents = useSubagentCount(reference, settings.showRunningAgents, true);
   // With sub-agents the count is about them, as in the chat's own sub-agents pill; the row stands for the main agent.
   const runningShown = subagents > 0 ? runningSubagents : runningAgents;
-  const hasAgentList = runningAgents > 0 || subagents > 0;
+  const mainAgents = useMainAgentCount(reference, settings.showRunningAgents);
+  // A lone main agent is the row itself, so there is nothing to unfold.
+  const hasAgentList = subagents > 0 || (mainAgents > 1 && runningAgents > 0);
   const listOpen = useAgentListOpen(reference.key);
   const listAllowed = settings.showRunningAgents && workspace !== null && !workspace.archiving;
   // Turning the count off or archiving the workspace closes its agent list.
@@ -254,7 +258,35 @@ export const WorkspaceRow = memo(function WorkspaceRow({
           }}
         />
       ) : null}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: DOT_GAP }}>
+      <View style={{ position: "relative", flexDirection: "row", alignItems: "center", gap: DOT_GAP }}>
+        {listAllowed && hasAgentList ? (
+          // Sits in the row's left padding, so titles line up with rows that have no arrow.
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              subagents > 0
+                ? t("a11y.showSubagents", { name: workspace.label })
+                : t("a11y.showAgents", { count: runningAgents, name: workspace.label })
+            }
+            accessibilityState={{ expanded: listOpen }}
+            onPress={() => setAgentListOpen(reference.key, !listOpen)}
+            hitSlop={{ top: 6, bottom: 6, left: 6 }}
+            style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
+              position: "absolute",
+              left: -ARROW_WIDTH + 2,
+              top: 0,
+              bottom: 0,
+              width: ARROW_WIDTH,
+              zIndex: 1,
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: 4,
+              backgroundColor: pressed || hovered ? theme.colors.border : "transparent",
+            })}
+          >
+            <Icon name={listOpen ? "ChevronDown" : "ChevronRight"} color={theme.colors.foregroundMuted} size={12} />
+          </Pressable>
+        ) : null}
         {archiving ? (
           <View style={{ width: STATUS_SLOT_SIZE, height: metrics.primaryLineHeight, alignItems: "center", justifyContent: "center" }}>
             {/* The smallest native spinner is 20pt; scale it to the status slot. */}
@@ -286,36 +318,12 @@ export const WorkspaceRow = memo(function WorkspaceRow({
           </View>
         ) : null}
         {listAllowed && hasAgentList ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              subagents > 0
-                ? t("a11y.showSubagents", { name: workspace.label })
-                : t("a11y.showAgents", { count: runningAgents, name: workspace.label })
-            }
-            accessibilityState={{ expanded: listOpen }}
-            onPress={() => setAgentListOpen(reference.key, !listOpen)}
-            hitSlop={6}
-            style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
-              flexShrink: 0,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 2,
-              height: 20,
-              paddingLeft: 2,
-              marginVertical: -2,
-              borderRadius: 5,
-              backgroundColor: pressed || hovered ? theme.colors.border : "transparent",
-            })}
-          >
-            <Icon name={listOpen ? "ChevronDown" : "ChevronRight"} color={theme.colors.foregroundMuted} size={12} />
-            {/* Accent: how many run now. Muted: nothing runs, so how many sub-agents there are. */}
-            {runningShown > 0 ? (
-              <CountChip count={runningShown} theme={theme} color={theme.colors.accent} />
-            ) : (
-              <CountChip count={subagents} theme={theme} />
-            )}
-          </Pressable>
+          // Accent: how many run now. Muted: nothing runs, so how many sub-agents there are.
+          <CountChip
+            count={runningShown > 0 ? runningShown : subagents}
+            theme={theme}
+            color={runningShown > 0 ? theme.colors.accent : undefined}
+          />
         ) : null}
         {archiving ? (
           <Text
